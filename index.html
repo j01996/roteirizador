@@ -49,6 +49,11 @@ summary{cursor:pointer;color:var(--accent);font-size:13px}
 .stop .t{flex:1;min-width:0;overflow-wrap:anywhere}
 .stop small{color:var(--muted);display:block}
 .stop button{padding:2px 8px;line-height:1.2}
+.stop .posl{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--muted);margin:0;flex:none}
+.stop .posin{width:54px;padding:2px 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:14px;padding:2px 4px 2px 10px;background:var(--bg);font-size:13px}
+.chip button{border:0;background:none;padding:0 6px;font-size:16px;line-height:1.2}
 .empty{padding:10px;color:var(--muted);font-size:13px}
 .count{color:var(--muted);font-size:12px}
 .foot{padding:12px 16px;border-top:1px solid var(--line)}
@@ -139,15 +144,18 @@ td.r,th.r{text-align:right;white-space:nowrap}
             <div><label for="fBairro">Bairro (opcional)</label><input type="text" id="fBairro"></div>
             <div><label for="fCep">CEP (opcional)</label><input type="text" id="fCep" inputmode="numeric" placeholder="00000-000"></div>
           </div>
-          <div class="grid3">
+          <div class="grid2e">
             <div><label for="fLat">Latitude</label><input type="text" id="fLat" inputmode="decimal" placeholder="-22.9056"></div>
             <div><label for="fLng">Longitude</label><input type="text" id="fLng" inputmode="decimal" placeholder="-47.0608"></div>
-            <div><label for="fDwell">Tempo (min)</label><input type="text" id="fDwell" inputmode="numeric" placeholder="padrão"></div>
+          </div>
+          <div class="grid2e">
+            <div><label for="fDwell">Tempo no local (min)</label><input type="text" id="fDwell" inputmode="numeric" placeholder="padrão"></div>
+            <div><label for="fPos">Posição fixa</label><input type="text" id="fPos" inputmode="numeric" placeholder="automática"></div>
           </div>
           <label for="fLink">Link do Google Maps (opcional)</label>
           <input type="text" id="fLink" placeholder="Cole o link de um local compartilhado">
           <p class="hint" id="linkInfo"></p>
-          <p class="hint">Escolha uma sugestão da lista para fixar o local exato. Sem sugestão, vale esta ordem: coordenadas, CEP, bairro e centro da cidade. Latitude, longitude e tempo no local são opcionais.</p>
+          <p class="hint">Escolha uma sugestão da lista para fixar o local exato. Sem sugestão, vale esta ordem: coordenadas, CEP, bairro e centro da cidade. Latitude, longitude e tempo no local são opcionais. Em Posição fixa, informe 1, 2, 3… para forçar a ordem desta parada; deixe em branco para o sistema decidir.</p>
           <div class="row" style="margin-top:10px">
             <button type="submit" class="primary">Adicionar parada</button>
           </div>
@@ -157,7 +165,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
         <details>
           <summary>Colar várias paradas de uma vez</summary>
           <label for="paste">Uma parada por linha. Separe os campos com ponto e vírgula ou tabulação (dá para colar direto do Excel)</label>
-          <textarea id="paste" placeholder="Nome; Cidade; UF; Bairro; CEP; Latitude; Longitude; Minutos&#10;Cliente A; Jundiaí; SP; Centro&#10;Cliente B; ; ; ; 13015-000&#10;Cliente C; ; ; ; ; -22.7; -47.3; 30"></textarea>
+          <textarea id="paste" placeholder="Nome; Cidade; UF; Bairro; CEP; Latitude; Longitude; Minutos; Posição fixa&#10;Cliente A; Jundiaí; SP; Centro&#10;Cliente B; ; ; ; 13015-000&#10;Cliente C; ; ; ; ; -22.7; -47.3; 30"></textarea>
           <div class="row" style="margin-top:8px"><button type="button" id="pasteAdd">Adicionar da lista</button></div>
         </details>
 
@@ -180,6 +188,12 @@ td.r,th.r{text-align:right;white-space:nowrap}
           <div><label for="dwell">Tempo por parada (min)</label><input type="number" id="dwell" min="0" step="5" value="0"></div>
           <div><label for="costKm">Custo por km (R$)</label><input type="text" id="costKm" inputmode="decimal" placeholder="opcional"></div>
         </div>
+        <div class="acw">
+          <label for="avoidIn">Evitar passar por (opcional)</label>
+          <input type="text" id="avoidIn" placeholder="Digite o nome de uma cidade" autocomplete="off">
+        </div>
+        <div class="chips" id="avoidList"></div>
+        <p class="hint">A rota tenta desviar dessas cidades quando só passaria por elas. Paradas dentro da cidade evitada continuam sendo visitadas.</p>
       </fieldset>
     </div>
     <div class="foot">
@@ -219,11 +233,16 @@ function pathCost(C, r, end){
 }
 
 /* programação dinâmica (Held-Karp): ótimo garantido */
-function solveExact(C, mids, end){
+function solveExact(C, mids, end, fixedAt){
   const k = mids.length, N = 1 << k;
   const dp = new Float64Array(N * k).fill(Infinity);
   const par = new Int8Array(N * k).fill(-1);
-  for (let j = 0; j < k; j++) dp[(1 << j) * k + j] = C[0][mids[j]];
+  const pc = new Uint8Array(N);
+  for (let i = 1; i < N; i++) pc[i] = pc[i >> 1] + (i & 1);
+  const isFx = new Set();
+  if (fixedAt) for (let t = 1; t <= k; t++) if (fixedAt[t]) isFx.add(fixedAt[t]);
+  const allowed = (node, slot) => (fixedAt && fixedAt[slot]) ? fixedAt[slot] === node : !isFx.has(node);
+  for (let j = 0; j < k; j++) if (allowed(mids[j], 1)) dp[(1 << j) * k + j] = C[0][mids[j]];
   for (let mask = 1; mask < N; mask++){
     for (let j = 0; j < k; j++){
       if (!(mask & (1 << j))) continue;
@@ -231,6 +250,7 @@ function solveExact(C, mids, end){
       if (cur === Infinity) continue;
       for (let t = 0; t < k; t++){
         if (mask & (1 << t)) continue;
+        if (!allowed(mids[t], pc[mask] + 1)) continue;
         const nm = mask | (1 << t), idx = nm * k + t;
         const v = cur + C[mids[j]][mids[t]];
         if (v < dp[idx]){ dp[idx] = v; par[idx] = j; }
@@ -338,12 +358,103 @@ function solveHeuristic(C, n, mids, end, budgetMs){
   return {order:bestR, exact:false, starts};
 }
 
-/* C: matriz de custos (direcionada); end: -1 aberto, 0 volta à origem, n-1 término fixo */
-function solveRoute(C, n, end, budgetMs){
+/* com posições fixas (fixedAt[posição] = nó): as paradas fixas ficam onde foram mandadas e as demais são otimizadas */
+function solveConstrained(C, n, mids, end, fixedAt, budgetMs){
+  const m = mids.length;
+  const isFx = new Set();
+  for (let t = 1; t <= m; t++) if (fixedAt[t]) isFx.add(fixedAt[t]);
+  const freeSlots = [];
+  for (let t = 1; t <= m; t++) if (!fixedAt[t]) freeSlots.push(t);
+  const freeNodes = mids.filter(x => !isFx.has(x));
+  const run = new Array(m + 2).fill(-1);
+  let rid = -1, prevFree = false;
+  for (let t = 1; t <= m; t++){
+    if (!fixedAt[t]){ if (!prevFree) rid++; run[t] = rid; prevFree = true; } else prevFree = false;
+  }
+  const ec = (r, k) => (k <= m ? C[r[k-1]][r[k]] : (end >= 0 ? C[r[m]][end] : 0));
+  const rc = (r, lo, hi) => { let s = 0; for (let k = lo; k <= hi; k++) s += ec(r, k); return s; };
+  const total = r => rc(r, 1, m + 1);
+  const base = () => { const r = new Array(m + 1); r[0] = 0; for (let t = 1; t <= m; t++) if (fixedAt[t]) r[t] = fixedAt[t]; return r; };
+  function greedy(){
+    const r = base(), left = new Set(freeNodes);
+    for (let t = 1; t <= m; t++){
+      if (fixedAt[t]) continue;
+      const prev = r[t-1];
+      let best = -1, bd = Infinity;
+      for (const x of left){ if (C[prev][x] < bd){ bd = C[prev][x]; best = x; } }
+      r[t] = best; left.delete(best);
+    }
+    return r;
+  }
+  function relocate(r, from, to){
+    const v = r[from];
+    if (from < to){ for (let x = from; x < to; x++) r[x] = r[x+1]; }
+    else { for (let x = from; x > to; x--) r[x] = r[x-1]; }
+    r[to] = v;
+  }
+  function climb(r){
+    let improved = true, guard = 0;
+    while (improved && guard++ < 500){
+      improved = false;
+      for (let a = 0; a < freeSlots.length; a++){
+        for (let b = a + 1; b < freeSlots.length; b++){
+          const i = freeSlots[a], j = freeSlots[b];
+          const before = rc(r, i, j + 1);
+          let t = r[i]; r[i] = r[j]; r[j] = t;
+          if (rc(r, i, j + 1) < before - 1e-9) improved = true;
+          else { t = r[i]; r[i] = r[j]; r[j] = t; }
+        }
+      }
+      for (let a = 0; a < freeSlots.length; a++){
+        for (let b = a + 1; b < freeSlots.length; b++){
+          const i = freeSlots[a], j = freeSlots[b];
+          if (run[i] !== run[j]) break;
+          let before = rc(r, i, j + 1);
+          const old = r.slice(i, j + 1), rev = old.slice().reverse();
+          for (let x = 0; x < rev.length; x++) r[i + x] = rev[x];
+          if (rc(r, i, j + 1) < before - 1e-9) improved = true;
+          else for (let x = 0; x < old.length; x++) r[i + x] = old[x];
+          before = rc(r, i, j + 1);
+          relocate(r, i, j);
+          if (rc(r, i, j + 1) < before - 1e-9) improved = true; else relocate(r, j, i);
+          before = rc(r, i, j + 1);
+          relocate(r, j, i);
+          if (rc(r, i, j + 1) < before - 1e-9) improved = true; else relocate(r, i, j);
+        }
+      }
+    }
+    return r;
+  }
+  const first = greedy();
+  climb(first);
+  let bestR = first, bestC = total(first), starts = 1;
+  const rng = mulberry32(20261203), t0 = Date.now();
+  const maxStarts = Math.min(60, Math.max(8, Math.floor(4000 / Math.max(1, m))));
+  while (freeNodes.length > 1 && starts < maxStarts && Date.now() - t0 < budgetMs){
+    const sh = freeNodes.slice();
+    for (let i = sh.length - 1; i > 0; i--){
+      const j = Math.floor(rng() * (i + 1));
+      const t = sh[i]; sh[i] = sh[j]; sh[j] = t;
+    }
+    const r = base();
+    freeSlots.forEach((t, i) => { r[t] = sh[i]; });
+    climb(r);
+    const c = total(r);
+    if (c < bestC - 1e-9){ bestC = c; bestR = r; }
+    starts++;
+  }
+  return {order:bestR, exact:false, starts};
+}
+
+/* C: matriz de custos (direcionada); end: -1 aberto, 0 volta à origem, n-1 término fixo;
+   fixedAt: opcional, fixedAt[posição 1..m] = nó da parada que deve ficar nessa posição */
+function solveRoute(C, n, end, budgetMs, fixedAt){
   const mids = [];
   for (let i = 1; i < n; i++) if (i !== end) mids.push(i);
   if (!mids.length) return {order:[0], exact:true, starts:0};
-  if (mids.length <= 14) return {order:solveExact(C, mids, end), exact:true, starts:0};
+  const hasFix = !!fixedAt && Object.keys(fixedAt).length > 0;
+  if (mids.length <= 14) return {order:solveExact(C, mids, end, hasFix ? fixedAt : null), exact:true, starts:0};
+  if (hasFix) return solveConstrained(C, n, mids, end, fixedAt, budgetMs || 1500);
   return solveHeuristic(C, n, mids, end, budgetMs || 1500);
 }
 /*SOLVER_END*/
@@ -578,7 +689,43 @@ $("fCity").addEventListener("input", () => {
   if (/^https?:\/\//i.test(v)){ $("fLink").value = v; $("fCity").value = ""; updateLinkInfo(); }
 });
 
+/* ---------- cidades a evitar ---------- */
+let avoid = [];
+function renderAvoid(){
+  $("avoidList").innerHTML = avoid.map((a, i) =>
+    `<span class="chip">${esc(a.label)}<button type="button" data-av="${i}" aria-label="Remover ${esc(a.label)}">×</button></span>`
+  ).join("");
+}
+$("avoidList").addEventListener("click", e => {
+  const i = e.target.getAttribute && e.target.getAttribute("data-av");
+  if (i == null) return;
+  avoid.splice(Number(i), 1);
+  renderAvoid();
+  saveState();
+});
+attachAC($("avoidIn"), {
+  onPick(p){
+    const city = p.city || p.main, uf = p.uf;
+    $("avoidIn").value = "";
+    if (!uf){ status("Não consegui identificar o estado dessa cidade. Escolha outra sugestão.", true); return; }
+    if (avoid.some(a => norm(a.city) === norm(city) && a.uf === uf)) return;
+    avoid.push({city, uf, label:city + " / " + uf});
+    renderAvoid();
+    saveState();
+  }
+});
+
 /* ---------- paradas ---------- */
+function positionsMessage(){
+  const seen = {};
+  for (const s of stops){
+    if (s.pos == null) continue;
+    if (s.pos > stops.length) return "A posição fixa " + s.pos + " é maior que o número de paradas (" + stops.length + ").";
+    if (seen[s.pos]) return "Duas paradas estão com a posição fixa " + s.pos + ".";
+    seen[s.pos] = true;
+  }
+  return "";
+}
 function makeStop(f, pick){
   const cep = cleanCep(f.cep);
   const lat = num(f.lat), lng = num(f.lng);
@@ -589,11 +736,14 @@ function makeStop(f, pick){
   const dw = String(f.dwell || "").trim();
   const dwell = dw === "" ? null : num(dw);
   if (dw !== "" && (dwell == null || dwell < 0)) return {error:"O tempo no local deve ser um número de minutos."};
+  const ps = String(f.pos || "").trim();
+  const pos = ps === "" ? null : Number(ps);
+  if (ps !== "" && !(Number.isInteger(pos) && pos >= 1)) return {error:"A posição fixa deve ser um número inteiro a partir de 1."};
   const city = String(f.city || "").trim();
   const uf = String(f.uf || "").trim().toUpperCase();
   const hasCoord = validCoords(lat, lng);
   if (!hasCoord && !cep && !pick && !(city && uf)) return {error:city ? "Escolha o estado da cidade ou selecione uma sugestão da lista." : "Informe a cidade e o estado, um CEP ou as coordenadas."};
-  return {stop:{id:nextId++, name:String(f.name || "").trim(), city, uf, bairro:String(f.bairro || "").trim(), cep, lat:hasCoord ? lat : null, lng:hasCoord ? lng : null, pick:pick || null, dwell}};
+  return {stop:{id:nextId++, name:String(f.name || "").trim(), city, uf, bairro:String(f.bairro || "").trim(), cep, lat:hasCoord ? lat : null, lng:hasCoord ? lng : null, pick:pick || null, dwell, pos}};
 }
 
 function stopTitle(s){
@@ -619,6 +769,7 @@ function renderStops(){
   } else {
     box.innerHTML = stops.map((s, i) =>
       `<div class="stop"><div class="t"><b>${i + 1}.</b> ${esc(stopTitle(s))}<small>${esc(stopDetail(s))}</small></div>` +
+      `<label class="posl">Posição<input type="number" class="posin" min="1" step="1" data-pos="${s.id}" value="${s.pos == null ? "" : s.pos}" aria-label="Posição fixa de ${esc(stopTitle(s))}"></label>` +
       `<button type="button" data-rm="${s.id}" aria-label="Remover ${esc(stopTitle(s))}">Remover</button></div>`
     ).join("");
   }
@@ -639,12 +790,12 @@ $("stopForm").addEventListener("submit", e => {
     pick = {lat:m.lat, lng:m.lng, tier:m.approx ? "district" : "exact", label:linkLabel(m)};
     if (!nameVal.trim() && m.name) nameVal = m.name;
   }
-  const r = makeStop({name:nameVal, city:$("fCity").value, uf:$("fUF").value, bairro:$("fBairro").value, cep:$("fCep").value, lat:$("fLat").value, lng:$("fLng").value, dwell:$("fDwell").value}, pick);
+  const r = makeStop({name:nameVal, city:$("fCity").value, uf:$("fUF").value, bairro:$("fBairro").value, cep:$("fCep").value, lat:$("fLat").value, lng:$("fLng").value, dwell:$("fDwell").value, pos:$("fPos").value}, pick);
   if (r.error){ formError(r.error); return; }
-  formError("");
   stops.push(r.stop);
+  formError(positionsMessage());
   formPick = null;
-  ["fName","fCity","fBairro","fCep","fLat","fLng","fDwell","fLink"].forEach(id => $(id).value = "");
+  ["fName","fCity","fBairro","fCep","fLat","fLng","fDwell","fPos","fLink"].forEach(id => $(id).value = "");
   $("fUF").value = "";
   updateLinkInfo();
   renderStops();
@@ -656,6 +807,22 @@ $("stops").addEventListener("click", e => {
   if (!id) return;
   stops = stops.filter(s => String(s.id) !== id);
   renderStops();
+});
+
+$("stops").addEventListener("change", e => {
+  const id = e.target.getAttribute && e.target.getAttribute("data-pos");
+  if (!id) return;
+  const s = stops.find(x => String(x.id) === id);
+  if (!s) return;
+  const v = String(e.target.value).trim();
+  if (v === "") s.pos = null;
+  else {
+    const p = Number(v);
+    if (Number.isInteger(p) && p >= 1) s.pos = p;
+    else { e.target.value = s.pos == null ? "" : s.pos; formError("A posição fixa deve ser um número inteiro a partir de 1."); return; }
+  }
+  formError(positionsMessage());
+  saveState();
 });
 
 let clearArmed = false, clearTimer = null;
@@ -693,7 +860,7 @@ $("pasteAdd").addEventListener("click", () => {
       }
     }
     if (pick === false){ bad.push("linha " + (i + 1)); return; }
-    const r = makeStop({name:nm, city:c[1], uf:c[2], bairro:c[3], cep:c[4], lat:c[5], lng:c[6], dwell:c[7]}, pick);
+    const r = makeStop({name:nm, city:c[1], uf:c[2], bairro:c[3], cep:c[4], lat:c[5], lng:c[6], dwell:c[7], pos:c[8]}, pick);
     if (r.error) bad.push("linha " + (i + 1)); else { stops.push(r.stop); added++; }
   });
   renderStops();
@@ -704,7 +871,7 @@ $("pasteAdd").addEventListener("click", () => {
 /* ---------- estado salvo e link compartilhável ---------- */
 function snapshot(){
   return {origin:{text:$("origin").value, pick:originPick}, mode:$("endMode").value, dest:{text:$("dest").value, pick:destPick},
-    metric:$("metric").value, depart:$("depart").value, dwell:$("dwell").value, cost:$("costKm").value, stops};
+    metric:$("metric").value, depart:$("depart").value, dwell:$("dwell").value, cost:$("costKm").value, avoid, stops};
 }
 function saveState(){ save("rot3_state", snapshot()); }
 
@@ -721,7 +888,8 @@ function cleanStop(s){
   const uf = String(s.uf || "").toUpperCase();
   const dw = nn(s.dwell);
   return {id:0, name:str(s.name, 80), city:str(s.city, 80), uf:UF_NOMES[uf] ? uf : "", bairro:str(s.bairro, 80), cep:cleanCep(str(s.cep, 12)).slice(0, 8),
-    lat:ok ? lat : null, lng:ok ? lng : null, pick:cleanPick(s.pick), dwell:(dw != null && dw >= 0) ? dw : null};
+    lat:ok ? lat : null, lng:ok ? lng : null, pick:cleanPick(s.pick), dwell:(dw != null && dw >= 0) ? dw : null,
+    pos:(s.pos !== null && s.pos !== "" && Number.isInteger(Number(s.pos)) && Number(s.pos) >= 1) ? Number(s.pos) : null};
 }
 function applyState(s){
   if (!s || typeof s !== "object") return;
@@ -736,6 +904,11 @@ function applyState(s){
   if (/^\d{2}:\d{2}$/.test(String(s.depart || ""))) $("depart").value = s.depart; else if (s.depart === "") $("depart").value = "";
   if (s.dwell != null && isFinite(Number(s.dwell))) $("dwell").value = Math.max(0, Number(s.dwell));
   $("costKm").value = String(s.cost || "").slice(0, 12);
+  avoid = (Array.isArray(s.avoid) ? s.avoid : []).map(a => {
+    const city = String(a && a.city || "").slice(0, 80), uf = String(a && a.uf || "").toUpperCase();
+    return {city, uf, label:city + " / " + uf};
+  }).filter(a => a.city && UF_NOMES[a.uf]).slice(0, 10);
+  renderAvoid();
   stops = (Array.isArray(s.stops) ? s.stops : []).map(cleanStop).filter(Boolean).slice(0, 300);
   stops.forEach(x => { x.id = nextId++; });
 }
@@ -893,6 +1066,115 @@ async function osrmRoute(pts){
   } catch(e){ return null; }
 }
 
+/* ---------- desvio de cidades (Nominatim para o contorno, Valhalla para a rota) ---------- */
+function inRing(lng, lat, ring){
+  let c = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++){
+    const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+    if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) c = !c;
+  }
+  return c;
+}
+function bboxArea(ring){
+  let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
+  ring.forEach(p => { if (p[0] < a) a = p[0]; if (p[0] > b) b = p[0]; if (p[1] < c) c = p[1]; if (p[1] > d) d = p[1]; });
+  return (b - a) * (d - c);
+}
+function decodePoly6(str){
+  let idx = 0, lat = 0, lng = 0;
+  const out = [];
+  while (idx < str.length){
+    let b, shift = 0, res = 0;
+    do { b = str.charCodeAt(idx++) - 63; res |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+    lat += (res & 1) ? ~(res >> 1) : (res >> 1);
+    shift = 0; res = 0;
+    do { b = str.charCodeAt(idx++) - 63; res |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+    lng += (res & 1) ? ~(res >> 1) : (res >> 1);
+    out.push([lng / 1e6, lat / 1e6]);
+  }
+  return out;
+}
+async function avoidPolygon(a){
+  const key = "poly|" + norm(a.city) + "|" + a.uf;
+  const polyCache = load("rot3_poly", {});
+  if (polyCache[key]) return polyCache[key];
+  const wait = 1100 - (Date.now() - lastReq);
+  if (wait > 0) await sleep(wait);
+  lastReq = Date.now();
+  try {
+    const q = a.city + ", " + (UF_NOMES[a.uf] || a.uf) + ", Brasil";
+    const r = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=3&countrycodes=br&accept-language=pt-BR&polygon_geojson=1&polygon_threshold=0.003&q=" + encodeURIComponent(q));
+    if (!r.ok) return null;
+    const j = await r.json();
+    let ring = null;
+    for (const it of j){
+      const g = it.geojson;
+      if (!g) continue;
+      let rings = [];
+      if (g.type === "Polygon") rings = [g.coordinates[0]];
+      else if (g.type === "MultiPolygon") rings = g.coordinates.map(pg => pg[0]);
+      if (!rings.length) continue;
+      rings.sort((x, y) => bboxArea(y) - bboxArea(x));
+      ring = rings[0];
+      break;
+    }
+    if (!ring && j[0] && j[0].boundingbox){
+      const b = j[0].boundingbox.map(Number);
+      ring = [[b[2], b[0]], [b[3], b[0]], [b[3], b[1]], [b[2], b[1]]];
+    }
+    if (!ring || ring.length < 3) return null;
+    if (ring.length > 150){
+      const step = Math.ceil(ring.length / 150);
+      ring = ring.filter((_, i) => i % step === 0);
+    }
+    const out = {ring};
+    polyCache[key] = out;
+    save("rot3_poly", polyCache);
+    return out;
+  } catch(e){ return null; }
+}
+async function valhallaMatrix(pts, polys){
+  const n = pts.length;
+  if (n > 50) return null;
+  try {
+    const loc = pts.map(p => ({lat:p.lat, lon:p.lng}));
+    const r = await fetch("https://valhalla1.openstreetmap.de/sources_to_targets", {method:"POST", body:JSON.stringify({sources:loc, targets:loc, costing:"auto", exclude_polygons:polys.map(p => p.ring)})});
+    if (!r.ok) return null;
+    const j = await r.json();
+    const m = j.sources_to_targets;
+    if (!Array.isArray(m) || m.length !== n) return null;
+    const distances = [], durations = [];
+    for (let i = 0; i < n; i++){
+      distances.push([]); durations.push([]);
+      for (let k = 0; k < n; k++){
+        const cell = m[i] && m[i][k];
+        if (i === k){ distances[i].push(0); durations[i].push(0); continue; }
+        if (!cell || cell.distance == null || cell.time == null) return null;
+        distances[i].push(cell.distance * 1000);
+        durations[i].push(cell.time);
+      }
+    }
+    return {distances, durations};
+  } catch(e){ return null; }
+}
+async function valhallaRoute(P, polys){
+  const out = [];
+  const ex = polys.map(p => p.ring);
+  for (let s = 0; s < P.length - 1; s += 19){
+    const chunk = P.slice(s, Math.min(s + 20, P.length));
+    if (chunk.length < 2) break;
+    try {
+      const r = await fetch("https://valhalla1.openstreetmap.de/route", {method:"POST", body:JSON.stringify({locations:chunk.map(p => ({lat:p.lat, lon:p.lng})), costing:"auto", exclude_polygons:ex})});
+      if (!r.ok) return null;
+      const j = await r.json();
+      const legs = j.trip && j.trip.legs;
+      if (!legs) return null;
+      legs.forEach(l => { decodePoly6(l.shape).forEach(c => out.push(c)); });
+    } catch(e){ return null; }
+  }
+  return out.length ? out : null;
+}
+
 /* ---------- fluxo principal ---------- */
 let lastResult = null;
 
@@ -948,13 +1230,41 @@ $("go").addEventListener("click", async () => {
       if (!dloc){ status("Local de término não encontrado. Escolha uma sugestão da lista.", true); return; }
     }
 
+    const fixedAt = [];
+    let posErr = "";
+    located.forEach((s, i) => {
+      if (s.pos == null) return;
+      if (s.pos > located.length) posErr = "A posição fixa " + s.pos + " é maior que o número de paradas localizadas (" + located.length + ").";
+      else if (fixedAt[s.pos]) posErr = "Duas paradas estão com a posição fixa " + s.pos + ".";
+      else fixedAt[s.pos] = i + 1;
+    });
+    if (posErr){ status(posErr, true); return; }
+
     const pts = [{lat:o.lat, lng:o.lng}].concat(located.map(s => ({lat:s.lat, lng:s.lng})));
     if (dloc) pts.push({lat:dloc.lat, lng:dloc.lng});
     const n = pts.length;
     const end = mode === "round" ? 0 : (dloc ? n - 1 : -1);
 
+    const avoidNotes = [];
+    const polys = [];
+    if (avoid.length){
+      for (let ai = 0; ai < avoid.length; ai++){
+        status("Localizando as cidades a evitar… " + (ai + 1) + " de " + avoid.length);
+        const a = avoid[ai];
+        const poly = await avoidPolygon(a);
+        if (!poly){ avoidNotes.push("Não foi possível localizar o contorno de " + a.label + ", então essa cidade não foi evitada."); continue; }
+        if (pts.some(p => inRing(p.lng, p.lat, poly.ring))){ avoidNotes.push(a.label + " não foi evitada porque a origem, uma parada ou o término fica dentro dela."); continue; }
+        polys.push({label:a.label, ring:poly.ring});
+      }
+    }
     status("Calculando distâncias por estrada…");
-    const tbl = await osrmTable(pts);
+    let tbl = null, usedAvoid = false;
+    if (polys.length){
+      tbl = await valhallaMatrix(pts, polys);
+      if (tbl) usedAvoid = true;
+      else avoidNotes.push("Não foi possível calcular rotas desviando de " + polys.map(p => p.label).join(", ") + ". Usei a rota padrão, que pode passar por elas.");
+    }
+    if (!tbl) tbl = await osrmTable(pts);
     const D = [], T = [];
     for (let i = 0; i < n; i++){
       D.push([]); T.push([]);
@@ -972,7 +1282,7 @@ $("go").addEventListener("click", async () => {
 
     status("Procurando a melhor ordem…");
     await sleep(20);
-    const sol = solveRoute(C, n, end, 1500);
+    const sol = solveRoute(C, n, end, 1500, fixedAt);
     const r = sol.order;
     const seq = r.concat(end >= 0 ? [end] : []);
 
@@ -990,7 +1300,7 @@ $("go").addEventListener("click", async () => {
       const leg = legs[k - 1], s = located[r[k] - 1];
       accD += leg.d; driveSec += leg.t; t += leg.t / 60;
       const dw = s.dwell != null ? s.dwell : dwellDefault;
-      rows.push({kind:"stop", n:k, s, title:stopTitle(s), detail:stopDetail(s), prec:s.prec, lat:s.lat, lng:s.lng, legD:leg.d, legT:leg.t, accD, arrive:t, dwell:dw});
+      rows.push({kind:"stop", n:k, s, fixed:s.pos != null, title:stopTitle(s), detail:stopDetail(s), prec:s.prec, lat:s.lat, lng:s.lng, legD:leg.d, legT:leg.t, accD, arrive:t, dwell:dw});
       t += dw; totalDwell += dw;
     }
     if (end >= 0){
@@ -1000,8 +1310,19 @@ $("go").addEventListener("click", async () => {
     }
 
     status("Traçando o mapa…");
-    const geom = await osrmRoute(seq.map(i => pts[i]));
-    lastResult = {osp, o, dsp, dloc, mode, pts, seq, rows, located, failed, usedRoad, sol, byTime, baseCost, optCost,
+    let geom = null;
+    if (usedAvoid){
+      geom = await valhallaRoute(seq.map(i => pts[i]), polys);
+      if (!geom) avoidNotes.push("Não foi possível traçar o caminho no mapa. A linha mostra a ligação direta entre as paradas; os números da tabela seguem o desvio calculado.");
+    } else {
+      geom = await osrmRoute(seq.map(i => pts[i]));
+      if (geom && polys.length){
+        const hit = polys.filter(p => geom.some(c => inRing(c[0], c[1], p.ring)));
+        if (hit.length) avoidNotes.push("A rota ainda passa por " + hit.map(p => p.label).join(", ") + ".");
+      }
+    }
+    lastResult = {osp, o, dsp, dloc, mode, pts, seq, rows, located, failed, usedRoad, sol, byTime,
+      hasFix:Object.keys(fixedAt).length > 0, avoidNotes, avoided:usedAvoid ? polys.map(p => p.label) : [], baseCost, optCost,
       totalD:accD, driveMin:driveSec / 60, totalDwell, finishMin:t, hasClock:departMin != null, costKm, count:located.length};
     draw(geom);
     renderResult();
@@ -1087,7 +1408,7 @@ function renderResult(){
     if (row.kind === "origin"){
       return `<tr><td class="n">Origem</td><td>${esc(row.title)}<br><span class="count">${esc(row.prec)}</span></td>${clock ? `<td class="r">${fmtClock(row.depart)}<br><span class="count">saída</span></td>` : ""}<td class="r"></td><td class="r"></td></tr>`;
     }
-    const sub = [row.detail, row.prec].filter(Boolean).join(" · ");
+    const sub = [row.detail, row.prec, row.fixed ? "posição fixa" : ""].filter(Boolean).join(" · ");
     const dwellNote = row.kind === "stop" && row.dwell > 0 ? `<br><span class="count">${row.dwell} min no local</span>` : "";
     return `<tr><td class="n">${row.n}</td><td><b>${esc(row.title)}</b><br><span class="count">${esc(sub)}</span></td>${clock ? `<td class="r">${fmtClock(row.arrive)}${dwellNote}</td>` : ""}<td class="r">${fmtKm(row.legD)} km<br><span class="count">${fmtDur(row.legT / 60)}</span></td><td class="r">${fmtKm(row.accD)} km</td></tr>`;
   }).join("");
@@ -1100,8 +1421,10 @@ function renderResult(){
   if (r.located.some(s => s.prec.indexOf("Centro da cidade") === 0)){
     html += `<div class="warn">Algumas paradas usam o centro da cidade. Escolha uma sugestão de endereço ou informe bairro, CEP ou coordenadas para uma rota mais precisa.</div>`;
   }
+  r.avoidNotes.forEach(m => { html += `<div class="warn">${esc(m)}</div>`; });
+  if (r.avoided.length) html += `<div class="note">Rota calculada desviando de: ${esc(r.avoided.join(", "))}.</div>`;
   const how = r.sol.exact ? "Melhor ordem calculada por inteiro: todas as combinações foram avaliadas, então este é o melhor trajeto possível para o critério escolhido." : "Muitas paradas para testar todas as combinações. A ordem vem de " + r.sol.starts + " tentativas com 2-opt e Or-opt, que costumam chegar muito perto do melhor trajeto, sem garantia matemática.";
-  html += `<div class="note">${how} ${r.usedRoad ? "Distâncias e tempos por estrada (OSRM, dados do OpenStreetMap), sem considerar trânsito." : "Serviço de rotas indisponível: distâncias estimadas em linha reta × 1,25 e tempo a 60 km/h."}</div>`;
+  html += `<div class="note">${how}${r.hasFix ? " As paradas com posição fixa foram mantidas e as demais foram otimizadas nas posições restantes." : ""} ${r.usedRoad ? "Distâncias e tempos por estrada (" + (r.avoided.length ? "Valhalla" : "OSRM") + ", dados do OpenStreetMap), sem considerar trânsito." : "Serviço de rotas indisponível: distâncias estimadas em linha reta × 1,25 e tempo a 60 km/h."}</div>`;
   $("result").innerHTML = html;
   $("exp").addEventListener("click", exportXlsx);
   $("prt").addEventListener("click", () => window.print());
@@ -1131,6 +1454,7 @@ function exportXlsx(){
     o["Trecho (km)"] = row.legD != null ? Math.round(row.legD / 100) / 10 : "";
     o["Trecho (min)"] = row.legT != null ? Math.round(row.legT / 60) : "";
     o["Acumulado (km)"] = row.accD != null ? Math.round(row.accD / 100) / 10 : "";
+    o["Posição fixa"] = row.fixed ? "Sim" : "";
     o["Link no Google Maps"] = "Abrir no Maps";
     return o;
   });

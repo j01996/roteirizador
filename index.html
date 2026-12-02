@@ -8,20 +8,20 @@
 <style>
 :root{
   --bg:#eef1f4; --panel:#ffffff; --ink:#14202b; --muted:#5b6b79; --line:#d5dce3;
-  --accent:#0f6b6b; --accent-ink:#ffffff; --origin:#d97b00; --warn:#a33a2b; --soft:#e4f0ef;
+  --accent:#0f6b6b; --accent-ink:#ffffff; --origin:#d97b00; --warn:#a33a2b; --soft:#e4f0ef; --good:#1d7a46;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#10161c; --panel:#18212a; --ink:#e6edf3; --muted:#93a4b3; --line:#2a3744;
-    --accent:#3fb5b0; --accent-ink:#06201f; --origin:#f0a030; --warn:#ff8a78; --soft:#1b3433;
+    --accent:#3fb5b0; --accent-ink:#06201f; --origin:#f0a030; --warn:#ff8a78; --soft:#1b3433; --good:#5fd08f;
     color-scheme: dark;
   }
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.app{display:grid;grid-template-columns:410px 1fr;height:100%}
+.app{display:grid;grid-template-columns:420px 1fr;height:100%}
 aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 .side-scroll{overflow:auto;padding:16px 16px 8px;flex:1;min-height:0}
 h1{font-size:18px;margin:0 0 2px;letter-spacing:-.01em}
@@ -29,18 +29,17 @@ h1{font-size:18px;margin:0 0 2px;letter-spacing:-.01em}
 fieldset{border:1px solid var(--line);border-radius:6px;margin:0 0 12px;padding:10px 12px 12px;min-width:0}
 legend{font-weight:600;padding:0 6px}
 label{display:block;color:var(--muted);font-size:12px;margin:8px 0 3px}
-input[type=text],input[type=search],select,textarea{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);font:inherit}
+input[type=text],input[type=search],input[type=time],input[type=number],select,textarea{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);font:inherit}
 textarea{min-height:90px;resize:vertical;font-size:13px}
-input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .grid2{display:grid;grid-template-columns:1fr 90px;gap:8px}
 .grid2e{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-button{font:inherit;padding:7px 11px;border-radius:5px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
-button:hover{border-color:var(--accent)}
-button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button,a.btn{font:inherit;padding:7px 11px;border-radius:5px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,a.btn:hover{border-color:var(--accent)}
+button.primary,a.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 button:disabled{opacity:.55;cursor:default}
-.check{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin:10px 0 0}
-.check input{margin:0}
 .hint{color:var(--muted);font-size:12px;margin:6px 0 0}
 details{margin-top:10px}
 summary{cursor:pointer;color:var(--accent);font-size:13px}
@@ -56,21 +55,31 @@ summary{cursor:pointer;color:var(--accent);font-size:13px}
 .foot button{width:100%;padding:10px}
 #status{font-size:12px;color:var(--muted);margin-top:8px;min-height:16px}
 #status.err{color:var(--warn)}
-#formErr{font-size:12px;color:var(--warn);margin-top:6px;min-height:0}
+#formErr{font-size:12px;color:var(--warn);margin-top:6px}
+.acw{position:relative}
+.ac{position:absolute;left:0;right:0;top:100%;z-index:1000;margin:2px 0 0;padding:4px 0;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.2);max-height:270px;overflow:auto}
+.ac li{display:flex;gap:10px;padding:7px 10px;cursor:pointer;align-items:flex-start}
+.ac li:hover,.ac li[aria-selected="true"]{background:var(--soft)}
+.ac svg{flex:none;margin-top:2px;color:var(--muted)}
+.ac .tx{min-width:0}
+.ac b{display:block;font-weight:600;overflow-wrap:anywhere}
+.ac small{display:block;color:var(--muted);overflow-wrap:anywhere}
 main{display:grid;grid-template-rows:1fr auto;min-height:0;min-width:0}
 #map{min-height:260px;background:var(--bg)}
-#result{background:var(--panel);border-top:1px solid var(--line);max-height:42%;overflow:auto;padding:12px 16px}
+#result{background:var(--panel);border-top:1px solid var(--line);max-height:48%;overflow:auto;padding:12px 16px}
 #result:empty{display:none}
-.sum{display:flex;gap:18px;flex-wrap:wrap;align-items:baseline;margin-bottom:8px}
-.sum b{font-size:18px;font-variant-numeric:tabular-nums}
-.sum span{color:var(--muted)}
+.tiles{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.tile{border:1px solid var(--line);border-radius:6px;padding:6px 12px;min-width:120px}
+.tile b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.tile span{color:var(--muted);font-size:12px}
+.tile.good b{color:var(--good)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .tw{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--muted);font-weight:600;font-size:12px}
-td.n{width:48px;color:var(--muted)}
+td.n{width:52px;color:var(--muted)}
 td.r,th.r{text-align:right;white-space:nowrap}
-.links a{margin-right:12px;color:var(--accent)}
 .note{color:var(--muted);font-size:12px;margin-top:8px}
 .warn{color:var(--warn);font-size:13px;margin-top:6px}
 .pin{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:12px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
@@ -81,6 +90,15 @@ td.r,th.r{text-align:right;white-space:nowrap}
   #map{height:380px}
   #result{max-height:none}
 }
+@media print{
+  :root{--bg:#fff;--panel:#fff;--ink:#000;--muted:#444;--line:#bbb}
+  html,body{height:auto}
+  .app{display:block;height:auto}
+  aside,.actions,#exportRow{display:none!important}
+  #map{height:300px;min-height:0}
+  #result{max-height:none;border:0;overflow:visible}
+  main{display:block}
+}
 </style>
 </head>
 <body>
@@ -88,13 +106,24 @@ td.r,th.r{text-align:right;white-space:nowrap}
   <aside>
     <div class="side-scroll">
       <h1>Roteirizador</h1>
-      <p class="sub">Informe a origem e as paradas. O sistema calcula a ordem de visita com o menor trajeto.</p>
+      <p class="sub">Informe a origem e as paradas. O sistema calcula a melhor ordem de visita.</p>
 
       <fieldset>
-        <legend>1. Origem</legend>
-        <label for="origin">Cidade, CEP ou coordenadas</label>
-        <input type="text" id="origin" placeholder="Campinas, SP  |  13015-000  |  -22.9056, -47.0608" autocomplete="off">
-        <label class="check"><input type="checkbox" id="roundTrip"> Voltar à origem no final</label>
+        <legend>1. Origem e término</legend>
+        <div class="acw">
+          <label for="origin">Origem</label>
+          <input type="text" id="origin" placeholder="Digite cidade, bairro, endereço, CEP ou coordenadas" autocomplete="off">
+        </div>
+        <label for="endMode">Término</label>
+        <select id="endMode">
+          <option value="open">Terminar na última parada</option>
+          <option value="round">Voltar à origem</option>
+          <option value="other">Terminar em outro local</option>
+        </select>
+        <div class="acw" id="destWrap" hidden>
+          <label for="dest">Local de término</label>
+          <input type="text" id="dest" placeholder="Digite cidade, bairro ou endereço" autocomplete="off">
+        </div>
       </fieldset>
 
       <fieldset>
@@ -103,28 +132,29 @@ td.r,th.r{text-align:right;white-space:nowrap}
           <label for="fName">Identificação (opcional)</label>
           <input type="text" id="fName" placeholder="Ex.: Cliente A">
           <div class="grid2">
-            <div><label for="fCity">Cidade</label><input type="text" id="fCity"></div>
+            <div class="acw"><label for="fCity">Cidade</label><input type="text" id="fCity" placeholder="Comece a digitar"></div>
             <div><label for="fUF">Estado</label><select id="fUF"></select></div>
           </div>
           <div class="grid2e">
             <div><label for="fBairro">Bairro (opcional)</label><input type="text" id="fBairro"></div>
             <div><label for="fCep">CEP (opcional)</label><input type="text" id="fCep" inputmode="numeric" placeholder="00000-000"></div>
           </div>
-          <div class="grid2e">
-            <div><label for="fLat">Latitude (opcional)</label><input type="text" id="fLat" inputmode="decimal" placeholder="-22.9056"></div>
-            <div><label for="fLng">Longitude (opcional)</label><input type="text" id="fLng" inputmode="decimal" placeholder="-47.0608"></div>
+          <div class="grid3">
+            <div><label for="fLat">Latitude</label><input type="text" id="fLat" inputmode="decimal" placeholder="-22.9056"></div>
+            <div><label for="fLng">Longitude</label><input type="text" id="fLng" inputmode="decimal" placeholder="-47.0608"></div>
+            <div><label for="fDwell">Tempo (min)</label><input type="text" id="fDwell" inputmode="numeric" placeholder="padrão"></div>
           </div>
-          <p class="hint">A localização usa, nesta ordem: coordenadas, CEP, bairro e, por último, o centro da cidade.</p>
+          <p class="hint">Escolha uma sugestão da lista para fixar o local exato. Sem sugestão, vale esta ordem: coordenadas, CEP, bairro e centro da cidade. Latitude, longitude e tempo no local são opcionais.</p>
           <div class="row" style="margin-top:10px">
-            <button type="submit" class="primary" style="width:auto">Adicionar parada</button>
+            <button type="submit" class="primary">Adicionar parada</button>
           </div>
           <div id="formErr" role="alert"></div>
         </form>
 
         <details>
           <summary>Colar várias paradas de uma vez</summary>
-          <label for="paste">Uma parada por linha, campos separados por ponto e vírgula ou tabulação (dá para colar direto do Excel)</label>
-          <textarea id="paste" placeholder="Nome; Cidade; UF; Bairro; CEP; Latitude; Longitude&#10;Cliente A; Jundiaí; SP; Centro&#10;Cliente B; ; ; ; 13015-000&#10;Cliente C; ; ; ; ; -22.7; -47.3"></textarea>
+          <label for="paste">Uma parada por linha. Separe os campos com ponto e vírgula ou tabulação (dá para colar direto do Excel)</label>
+          <textarea id="paste" placeholder="Nome; Cidade; UF; Bairro; CEP; Latitude; Longitude; Minutos&#10;Cliente A; Jundiaí; SP; Centro&#10;Cliente B; ; ; ; 13015-000&#10;Cliente C; ; ; ; ; -22.7; -47.3; 30"></textarea>
           <div class="row" style="margin-top:8px"><button type="button" id="pasteAdd">Adicionar da lista</button></div>
         </details>
 
@@ -134,9 +164,23 @@ td.r,th.r{text-align:right;white-space:nowrap}
         </div>
         <div class="stops" id="stops"></div>
       </fieldset>
+
+      <fieldset>
+        <legend>3. Opções</legend>
+        <label for="metric">Otimizar por</label>
+        <select id="metric">
+          <option value="dist">Menor distância</option>
+          <option value="time">Menor tempo de viagem</option>
+        </select>
+        <div class="grid3">
+          <div><label for="depart">Saída às</label><input type="time" id="depart" value="08:00"></div>
+          <div><label for="dwell">Tempo por parada (min)</label><input type="number" id="dwell" min="0" step="5" value="0"></div>
+          <div><label for="costKm">Custo por km (R$)</label><input type="text" id="costKm" inputmode="decimal" placeholder="opcional"></div>
+        </div>
+      </fieldset>
     </div>
     <div class="foot">
-      <button type="button" class="primary" id="go" disabled>Calcular menor trajeto</button>
+      <button type="button" class="primary" id="go" disabled>Calcular melhor rota</button>
       <div id="status" role="status"></div>
     </div>
   </aside>
@@ -153,20 +197,170 @@ td.r,th.r{text-align:right;white-space:nowrap}
 (function(){
 "use strict";
 
-const UF_NOMES = {AC:"Acre",AL:"Alagoas",AP:"Amapá",AM:"Amazonas",BA:"Bahia",CE:"Ceará",DF:"Distrito Federal",ES:"Espírito Santo",GO:"Goiás",MA:"Maranhão",MT:"Mato Grosso",MS:"Mato Grosso do Sul",MG:"Minas Gerais",PA:"Pará",PB:"Paraíba",PR:"Paraná",PE:"Pernambuco",PI:"Piauí",RJ:"Rio de Janeiro",RN:"Rio Grande do Norte",RS:"Rio Grande do Sul",RO:"Rondônia",RR:"Roraima",SC:"Santa Catarina",SP:"São Paulo",SE:"Sergipe",TO:"Tocantins"};
+/*SOLVER_START*/
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+/* custo de um caminho r (começa no nó 0); end >= 0 soma a volta/término fixo */
+function pathCost(C, r, end){
+  let c = 0;
+  for (let k = 1; k < r.length; k++) c += C[r[k-1]][r[k]];
+  if (end >= 0 && r.length) c += C[r[r.length - 1]][end];
+  return c;
+}
+
+/* programação dinâmica (Held-Karp): ótimo garantido */
+function solveExact(C, mids, end){
+  const k = mids.length, N = 1 << k;
+  const dp = new Float64Array(N * k).fill(Infinity);
+  const par = new Int8Array(N * k).fill(-1);
+  for (let j = 0; j < k; j++) dp[(1 << j) * k + j] = C[0][mids[j]];
+  for (let mask = 1; mask < N; mask++){
+    for (let j = 0; j < k; j++){
+      if (!(mask & (1 << j))) continue;
+      const cur = dp[mask * k + j];
+      if (cur === Infinity) continue;
+      for (let t = 0; t < k; t++){
+        if (mask & (1 << t)) continue;
+        const nm = mask | (1 << t), idx = nm * k + t;
+        const v = cur + C[mids[j]][mids[t]];
+        if (v < dp[idx]){ dp[idx] = v; par[idx] = j; }
+      }
+    }
+  }
+  const full = N - 1;
+  let best = Infinity, bj = -1;
+  for (let j = 0; j < k; j++){
+    const v = dp[full * k + j] + (end >= 0 ? C[mids[j]][end] : 0);
+    if (v < best){ best = v; bj = j; }
+  }
+  const order = [];
+  let mask = full, j = bj;
+  while (j >= 0){
+    order.push(mids[j]);
+    const pj = par[mask * k + j];
+    mask ^= (1 << j);
+    j = pj;
+  }
+  order.reverse();
+  return [0].concat(order);
+}
+
+/* melhoria local: 2-opt e Or-opt (segmentos de 1 a 3 paradas) */
+function localSearch(S, r, end){
+  const m = r.length, E = 1e-9;
+  const nx = k => (k + 1 < m ? r[k + 1] : end);
+  function twoOpt(){
+    let imp = false;
+    for (let i = 1; i < m - 1; i++){
+      for (let j = i + 1; j < m; j++){
+        const a = r[i-1], b = r[i], c = r[j], d = nx(j);
+        const delta = S[a][c] + (d >= 0 ? S[b][d] : 0) - S[a][b] - (d >= 0 ? S[c][d] : 0);
+        if (delta < -E){
+          for (let x = i, y = j; x < y; x++, y--){ const t = r[x]; r[x] = r[y]; r[y] = t; }
+          imp = true;
+        }
+      }
+    }
+    return imp;
+  }
+  function orOpt(){
+    for (let L = 1; L <= 3; L++){
+      for (let i = 1; i + L - 1 <= m - 1; i++){
+        const a = r[i], b = r[i + L - 1], prev = r[i-1], next = nx(i + L - 1);
+        const gain = S[prev][a] + (next >= 0 ? S[b][next] : 0) - (next >= 0 ? S[prev][next] : 0);
+        if (gain <= E) continue;
+        let best = -E, bp = -1, brev = false;
+        for (let p = 0; p < m; p++){
+          if (p >= i - 1 && p <= i + L - 1) continue;
+          const u = r[p], q = nx(p);
+          const base = q >= 0 ? S[u][q] : 0;
+          const f = S[u][a] + (q >= 0 ? S[b][q] : 0) - base - gain;
+          const g = S[u][b] + (q >= 0 ? S[a][q] : 0) - base - gain;
+          if (f < best){ best = f; bp = p; brev = false; }
+          if (g < best){ best = g; bp = p; brev = true; }
+        }
+        if (bp >= 0){
+          const seg = r.splice(i, L);
+          if (brev) seg.reverse();
+          const idx = bp < i ? bp : bp - L;
+          r.splice(idx + 1, 0, ...seg);
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+  let guard = 0, imp;
+  do {
+    imp = twoOpt();
+    if (orOpt()) imp = true;
+  } while (imp && guard++ < 3000);
+  return r;
+}
+
+function solveHeuristic(C, n, mids, end, budgetMs){
+  const S = C.map((row, i) => row.map((v, j) => (v + C[j][i]) / 2));
+  const rng = mulberry32(20261202);
+  const left = new Set(mids);
+  let r = [0], cur = 0;
+  while (left.size){
+    let best = -1, bd = Infinity;
+    for (const j of left){ if (S[cur][j] < bd){ bd = S[cur][j]; best = j; } }
+    r.push(best); left.delete(best); cur = best;
+  }
+  localSearch(S, r, end);
+  let bestR = r.slice(), bestC = pathCost(S, r, end);
+  const t0 = Date.now();
+  let starts = 1;
+  const maxStarts = Math.min(80, Math.max(10, Math.floor(6000 / mids.length)));
+  while (starts < maxStarts && Date.now() - t0 < budgetMs){
+    const sh = mids.slice();
+    for (let i = sh.length - 1; i > 0; i--){
+      const j = Math.floor(rng() * (i + 1));
+      const t = sh[i]; sh[i] = sh[j]; sh[j] = t;
+    }
+    const rr = [0].concat(sh);
+    localSearch(S, rr, end);
+    const c = pathCost(S, rr, end);
+    if (c < bestC - 1e-9){ bestC = c; bestR = rr; }
+    starts++;
+  }
+  return {order:bestR, exact:false, starts};
+}
+
+/* C: matriz de custos (direcionada); end: -1 aberto, 0 volta à origem, n-1 término fixo */
+function solveRoute(C, n, end, budgetMs){
+  const mids = [];
+  for (let i = 1; i < n; i++) if (i !== end) mids.push(i);
+  if (!mids.length) return {order:[0], exact:true, starts:0};
+  if (mids.length <= 14) return {order:solveExact(C, mids, end), exact:true, starts:0};
+  return solveHeuristic(C, n, mids, end, budgetMs || 1500);
+}
+/*SOLVER_END*/
 
 const $ = id => document.getElementById(id);
 const norm = s => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+const UF_NOMES = {AC:"Acre",AL:"Alagoas",AP:"Amapá",AM:"Amazonas",BA:"Bahia",CE:"Ceará",DF:"Distrito Federal",ES:"Espírito Santo",GO:"Goiás",MA:"Maranhão",MT:"Mato Grosso",MS:"Mato Grosso do Sul",MG:"Minas Gerais",PA:"Pará",PB:"Paraíba",PR:"Paraná",PE:"Pernambuco",PI:"Piauí",RJ:"Rio de Janeiro",RN:"Rio Grande do Norte",RS:"Rio Grande do Sul",RO:"Rondônia",RR:"Roraima",SC:"Santa Catarina",SP:"São Paulo",SE:"Sergipe",TO:"Tocantins"};
+const UF_BY_NAME = {};
+Object.keys(UF_NOMES).forEach(k => { UF_BY_NAME[norm(UF_NOMES[k])] = k; });
+
 function load(key, def){ try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch(e){ return def; } }
 function save(key, val){ try { localStorage.setItem(key, JSON.stringify(val)); } catch(e){} }
 
-let cache = load("rot2_geo", {});
-let stops = load("rot2_stops", []);
-if (!Array.isArray(stops)) stops = [];
-let nextId = stops.reduce((m, s) => Math.max(m, s.id || 0), 0) + 1;
+let cache = load("rot3_geo", {});
+let stops = [];
+let nextId = 1;
+let originPick = null, destPick = null, formPick = null;
 
 /* ---------- mapa ---------- */
 const map = L.map("map").setView([-15.8, -47.9], 4);
@@ -175,72 +369,202 @@ const layer = L.layerGroup().addTo(map);
 
 function status(msg, err){ const el = $("status"); el.textContent = msg || ""; el.className = err ? "err" : ""; }
 
-/* ---------- entrada ---------- */
-$("fUF").innerHTML = '<option value="">UF</option>' + Object.keys(UF_NOMES).map(u => `<option>${u}</option>`).join("");
-try { const o = localStorage.getItem("rot2_origin"); if (o) $("origin").value = o; } catch(e){}
-
+/* ---------- utilidades de entrada ---------- */
 function num(s){
   const t = String(s == null ? "" : s).trim().replace(",", ".");
   if (!t) return null;
   const v = Number(t);
   return isFinite(v) ? v : null;
 }
-function cleanCep(s){ const d = String(s || "").replace(/\D/g, ""); return d; }
 function validCoords(la, ln){ return la != null && ln != null && Math.abs(la) <= 90 && Math.abs(ln) <= 180; }
+function cleanCep(s){ return String(s || "").replace(/\D/g, ""); }
+function fmtCep(d){ return d.length === 8 ? d.slice(0,5) + "-" + d.slice(5) : d; }
 
-function makeStop(f){
+$("fUF").innerHTML = '<option value="">UF</option>' + Object.keys(UF_NOMES).map(u => `<option>${u}</option>`).join("");
+
+/* ---------- sugestões de local (Photon, dados do OpenStreetMap) ---------- */
+function featToPlace(f){
+  const p = f.properties || {}, g = f.geometry && f.geometry.coordinates;
+  if (!g || g.length < 2) return null;
+  const type = p.type || "other";
+  const uf = UF_BY_NAME[norm(p.state || "")] || "";
+  const isCity = type === "city" || type === "locality" || type === "county";
+  const city = isCity ? (p.name || "") : (p.city || p.locality || p.county || "");
+  const bairro = type === "district" ? (p.name || "") : (p.district || "");
+  const streetNum = [p.street, p.housenumber].filter(Boolean).join(", ");
+  const main = p.name || streetNum;
+  if (!main) return null;
+  let subParts;
+  if (isCity || type === "state") subParts = [uf || p.state || "", "Brasil"];
+  else subParts = [(p.name && streetNum) ? streetNum : "", bairro, city, uf || p.state || ""];
+  const seen = new Set([norm(main)]);
+  const sub = subParts.filter(x => { const k = norm(x); if (!k || seen.has(k)) return false; seen.add(k); return true; }).join(", ");
+  const tier = (type === "house" || type === "street" || type === "other") ? "exact" : (type === "district" ? "district" : "city");
+  return {main, sub, label:main + (sub ? ", " + sub : ""), lat:g[1], lng:g[0], tier, city, uf, bairro, cep:cleanCep(p.postcode || "").slice(0,8), poiName:(type === "house" && p.name) ? p.name : ""};
+}
+
+async function photon(q, signal){
+  const url = "https://photon.komoot.io/api/?limit=8&bbox=-74.0,-34.0,-28.0,6.0&q=" + encodeURIComponent(q);
+  const r = await fetch(url, {signal});
+  if (!r.ok) throw new Error("photon");
+  const j = await r.json();
+  const seen = new Set(), out = [];
+  (j.features || []).forEach(f => {
+    const cc = f.properties && f.properties.countrycode;
+    if (cc && cc !== "BR") return;
+    const pl = featToPlace(f);
+    if (!pl) return;
+    const k = pl.label;
+    if (seen.has(k)) return;
+    seen.add(k); out.push(pl);
+  });
+  return out.slice(0, 6);
+}
+
+const PIN_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>';
+
+function attachAC(input, opts){
+  const list = document.createElement("ul");
+  list.className = "ac"; list.id = input.id + "-list"; list.hidden = true;
+  list.setAttribute("role", "listbox");
+  input.parentNode.appendChild(list);
+  input.setAttribute("role", "combobox");
+  input.setAttribute("aria-autocomplete", "list");
+  input.setAttribute("aria-expanded", "false");
+  input.setAttribute("aria-controls", list.id);
+  let items = [], active = -1, timer = null, ctrl = null, seq = 0;
+
+  function close(){ list.hidden = true; active = -1; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); }
+  function render(){
+    list.innerHTML = items.map((p, i) =>
+      `<li role="option" id="${list.id}-${i}" data-i="${i}"${i === active ? ' aria-selected="true"' : ""}>${PIN_SVG}<span class="tx"><b>${esc(p.main)}</b><small>${esc(p.sub)}</small></span></li>`
+    ).join("");
+    list.hidden = !items.length;
+    input.setAttribute("aria-expanded", items.length ? "true" : "false");
+    if (active >= 0){
+      input.setAttribute("aria-activedescendant", list.id + "-" + active);
+      const el = document.getElementById(list.id + "-" + active);
+      if (el && el.scrollIntoView) el.scrollIntoView({block:"nearest"});
+    } else input.removeAttribute("aria-activedescendant");
+  }
+  function choose(i){ const p = items[i]; if (!p) return; close(); opts.onPick(p); }
+  async function fetchSug(q){
+    if (ctrl) ctrl.abort();
+    ctrl = new AbortController();
+    const my = ++seq;
+    try {
+      const res = await photon(q, ctrl.signal);
+      if (my !== seq) return;
+      items = res; active = -1; render();
+    } catch(e){
+      if (e && e.name === "AbortError") return;
+      items = []; close();
+    }
+  }
+  input.addEventListener("input", () => {
+    if (opts.onType) opts.onType();
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (q.length < 3){ items = []; close(); return; }
+    timer = setTimeout(() => fetchSug(q), 300);
+  });
+  input.addEventListener("keydown", e => {
+    if (list.hidden || !items.length) return;
+    if (e.key === "ArrowDown"){ e.preventDefault(); active = (active + 1) % items.length; render(); }
+    else if (e.key === "ArrowUp"){ e.preventDefault(); active = (active - 1 + items.length) % items.length; render(); }
+    else if (e.key === "Enter" && active >= 0){ e.preventDefault(); choose(active); }
+    else if (e.key === "Escape"){ close(); }
+  });
+  list.addEventListener("mousedown", e => {
+    const li = e.target.closest("li");
+    if (li){ e.preventDefault(); choose(Number(li.getAttribute("data-i"))); }
+  });
+  input.addEventListener("blur", () => setTimeout(close, 150));
+}
+
+attachAC($("origin"), {
+  onType(){ originPick = null; saveState(); },
+  onPick(p){ $("origin").value = p.label; originPick = {lat:p.lat, lng:p.lng, label:p.label}; saveState(); }
+});
+attachAC($("dest"), {
+  onType(){ destPick = null; saveState(); },
+  onPick(p){ $("dest").value = p.label; destPick = {lat:p.lat, lng:p.lng, label:p.label}; saveState(); }
+});
+attachAC($("fCity"), {
+  onType(){ formPick = null; },
+  onPick(p){
+    formPick = {lat:p.lat, lng:p.lng, tier:p.tier, label:p.label};
+    $("fCity").value = p.city || p.main;
+    if (p.uf) $("fUF").value = p.uf;
+    if (p.tier !== "city"){
+      if (p.bairro && !$("fBairro").value) $("fBairro").value = p.bairro;
+      if (p.cep && !$("fCep").value) $("fCep").value = fmtCep(p.cep);
+    }
+    if (p.poiName && !$("fName").value) $("fName").value = p.poiName;
+    formError("");
+  }
+});
+$("fUF").addEventListener("change", () => { formPick = null; });
+
+/* ---------- paradas ---------- */
+function makeStop(f, pick){
   const cep = cleanCep(f.cep);
   const lat = num(f.lat), lng = num(f.lng);
-  if ((f.lat || "").trim() !== "" || (f.lng || "").trim() !== ""){
+  if (String(f.lat || "").trim() !== "" || String(f.lng || "").trim() !== ""){
     if (!validCoords(lat, lng)) return {error:"Coordenadas inválidas. Informe latitude e longitude, por exemplo -22.9056 e -47.0608."};
   }
   if (cep && cep.length !== 8) return {error:"O CEP precisa ter 8 dígitos."};
-  const city = (f.city || "").trim();
-  const uf = (f.uf || "").trim().toUpperCase();
+  const dw = String(f.dwell || "").trim();
+  const dwell = dw === "" ? null : num(dw);
+  if (dw !== "" && (dwell == null || dwell < 0)) return {error:"O tempo no local deve ser um número de minutos."};
+  const city = String(f.city || "").trim();
+  const uf = String(f.uf || "").trim().toUpperCase();
   const hasCoord = validCoords(lat, lng);
-  if (!hasCoord && !cep && !(city && uf)) return {error:"Informe cidade e estado, um CEP ou as coordenadas."};
-  if (city && !uf && !hasCoord && !cep) return {error:"Escolha o estado da cidade."};
-  return {stop:{id:nextId++, name:(f.name || "").trim(), city, uf, bairro:(f.bairro || "").trim(), cep, lat:hasCoord ? lat : null, lng:hasCoord ? lng : null}};
+  if (!hasCoord && !cep && !pick && !(city && uf)) return {error:city ? "Escolha o estado da cidade ou selecione uma sugestão da lista." : "Informe a cidade e o estado, um CEP ou as coordenadas."};
+  return {stop:{id:nextId++, name:String(f.name || "").trim(), city, uf, bairro:String(f.bairro || "").trim(), cep, lat:hasCoord ? lat : null, lng:hasCoord ? lng : null, pick:pick || null, dwell}};
 }
 
-function title(s){
+function stopTitle(s){
   if (s.name) return s.name;
   if (s.city) return (s.bairro ? s.bairro + " – " : "") + s.city + (s.uf ? " / " + s.uf : "");
-  if (s.cep) return "CEP " + s.cep.slice(0,5) + "-" + s.cep.slice(5);
+  if (s.pick && s.pick.label) return s.pick.label;
+  if (s.cep) return "CEP " + fmtCep(s.cep);
   return "Coordenadas " + s.lat + ", " + s.lng;
 }
-function detail(s){
+function stopDetail(s){
   const p = [];
   if (s.name && s.city) p.push((s.bairro ? s.bairro + ", " : "") + s.city + (s.uf ? " / " + s.uf : ""));
-  if (s.cep) p.push("CEP " + s.cep.slice(0,5) + "-" + s.cep.slice(5));
+  if (s.cep) p.push("CEP " + fmtCep(s.cep));
   if (s.lat != null) p.push(s.lat + ", " + s.lng);
+  if (s.dwell != null) p.push(s.dwell + " min no local");
   return p.join(" · ");
 }
 
 function renderStops(){
   const box = $("stops");
   if (!stops.length){
-    box.innerHTML = '<div class="empty">Nenhuma parada ainda. Preencha o formulário acima e clique em Adicionar parada.</div>';
+    box.innerHTML = '<div class="empty">Nenhuma parada ainda. Preencha o formulário e clique em Adicionar parada.</div>';
   } else {
     box.innerHTML = stops.map((s, i) =>
-      `<div class="stop"><div class="t"><b>${i + 1}.</b> ${esc(title(s))}<small>${esc(detail(s))}</small></div>` +
-      `<button type="button" data-rm="${s.id}" aria-label="Remover ${esc(title(s))}">Remover</button></div>`
+      `<div class="stop"><div class="t"><b>${i + 1}.</b> ${esc(stopTitle(s))}<small>${esc(stopDetail(s))}</small></div>` +
+      `<button type="button" data-rm="${s.id}" aria-label="Remover ${esc(stopTitle(s))}">Remover</button></div>`
     ).join("");
   }
   $("count").textContent = stops.length + (stops.length === 1 ? " parada" : " paradas");
   $("go").disabled = stops.length === 0;
-  save("rot2_stops", stops);
+  saveState();
 }
-
 function formError(msg){ $("formErr").textContent = msg || ""; }
 
 $("stopForm").addEventListener("submit", e => {
   e.preventDefault();
-  const r = makeStop({name:$("fName").value, city:$("fCity").value, uf:$("fUF").value, bairro:$("fBairro").value, cep:$("fCep").value, lat:$("fLat").value, lng:$("fLng").value});
+  const r = makeStop({name:$("fName").value, city:$("fCity").value, uf:$("fUF").value, bairro:$("fBairro").value, cep:$("fCep").value, lat:$("fLat").value, lng:$("fLng").value, dwell:$("fDwell").value}, formPick);
   if (r.error){ formError(r.error); return; }
   formError("");
   stops.push(r.stop);
-  ["fName","fCity","fBairro","fCep","fLat","fLng"].forEach(id => $(id).value = "");
+  formPick = null;
+  ["fName","fCity","fBairro","fCep","fLat","fLng","fDwell"].forEach(id => $(id).value = "");
+  $("fUF").value = "";
   renderStops();
   $("fName").focus();
 });
@@ -275,7 +599,7 @@ $("pasteAdd").addEventListener("click", () => {
     const c = line.split(/\t|;/).map(x => x.trim());
     const head = norm(c[0]);
     if (i === 0 && (head === "nome" || head === "identificacao")) return;
-    const r = makeStop({name:c[0], city:c[1], uf:c[2], bairro:c[3], cep:c[4], lat:c[5], lng:c[6]});
+    const r = makeStop({name:c[0], city:c[1], uf:c[2], bairro:c[3], cep:c[4], lat:c[5], lng:c[6], dwell:c[7]}, null);
     if (r.error) bad.push("linha " + (i + 1)); else { stops.push(r.stop); added++; }
   });
   renderStops();
@@ -283,27 +607,74 @@ $("pasteAdd").addEventListener("click", () => {
   if (added){ $("paste").value = ""; status(added + (added === 1 ? " parada adicionada." : " paradas adicionadas.")); }
 });
 
-$("origin").addEventListener("input", () => { try { localStorage.setItem("rot2_origin", $("origin").value); } catch(e){} });
-
-function parseOrigin(t){
-  t = t.trim();
-  if (!t) return null;
-  const c = t.match(/^(-?\d{1,3}(?:[.,]\d+)?)\s*(?:;|,\s*|\s+)\s*(-?\d{1,3}(?:[.,]\d+)?)$/);
-  if (c){
-    const la = num(c[1]), ln = num(c[2]);
-    if (validCoords(la, ln)) return {lat:la, lng:ln, label:t};
-  }
-  const d = t.replace(/\D/g, "");
-  if (/^\d{5}-?\d{3}$/.test(t) || /^\d{8}$/.test(t)) return {cep:d, label:"CEP " + d.slice(0,5) + "-" + d.slice(5)};
-  const parts = t.split(",").map(s => s.trim()).filter(Boolean);
-  const last = parts[parts.length - 1].toUpperCase();
-  if (parts.length >= 2 && UF_NOMES[last]){
-    const city = parts[parts.length - 2];
-    const bairro = parts.slice(0, -2).join(", ");
-    return {city, uf:last, bairro, label:t};
-  }
-  return {city:t, uf:"", bairro:"", label:t};
+/* ---------- estado salvo e link compartilhável ---------- */
+function snapshot(){
+  return {origin:{text:$("origin").value, pick:originPick}, mode:$("endMode").value, dest:{text:$("dest").value, pick:destPick},
+    metric:$("metric").value, depart:$("depart").value, dwell:$("dwell").value, cost:$("costKm").value, stops};
 }
+function saveState(){ save("rot3_state", snapshot()); }
+
+function cleanPick(p){
+  if (!p || !isFinite(p.lat) || !isFinite(p.lng)) return null;
+  return {lat:Number(p.lat), lng:Number(p.lng), tier:["exact","district","city"].indexOf(p.tier) >= 0 ? p.tier : "city", label:String(p.label || "").slice(0, 160)};
+}
+function cleanStop(s){
+  if (!s || typeof s !== "object") return null;
+  const str = (v, n) => String(v == null ? "" : v).slice(0, n);
+  const nn = v => { const x = Number(v); return (v !== null && v !== "" && isFinite(x)) ? x : null; };
+  const lat = nn(s.lat), lng = nn(s.lng);
+  const ok = validCoords(lat, lng);
+  const uf = String(s.uf || "").toUpperCase();
+  const dw = nn(s.dwell);
+  return {id:0, name:str(s.name, 80), city:str(s.city, 80), uf:UF_NOMES[uf] ? uf : "", bairro:str(s.bairro, 80), cep:cleanCep(str(s.cep, 12)).slice(0, 8),
+    lat:ok ? lat : null, lng:ok ? lng : null, pick:cleanPick(s.pick), dwell:(dw != null && dw >= 0) ? dw : null};
+}
+function applyState(s){
+  if (!s || typeof s !== "object") return;
+  const o = s.origin || {}, d = s.dest || {};
+  $("origin").value = String(o.text || "").slice(0, 200);
+  originPick = o.pick && isFinite(o.pick.lat) && isFinite(o.pick.lng) ? {lat:Number(o.pick.lat), lng:Number(o.pick.lng), label:String(o.pick.label || "").slice(0, 160)} : null;
+  $("dest").value = String(d.text || "").slice(0, 200);
+  destPick = d.pick && isFinite(d.pick.lat) && isFinite(d.pick.lng) ? {lat:Number(d.pick.lat), lng:Number(d.pick.lng), label:String(d.pick.label || "").slice(0, 160)} : null;
+  if (["open","round","other"].indexOf(s.mode) >= 0) $("endMode").value = s.mode;
+  $("destWrap").hidden = $("endMode").value !== "other";
+  if (s.metric === "dist" || s.metric === "time") $("metric").value = s.metric;
+  if (/^\d{2}:\d{2}$/.test(String(s.depart || ""))) $("depart").value = s.depart; else if (s.depart === "") $("depart").value = "";
+  if (s.dwell != null && isFinite(Number(s.dwell))) $("dwell").value = Math.max(0, Number(s.dwell));
+  $("costKm").value = String(s.cost || "").slice(0, 12);
+  stops = (Array.isArray(s.stops) ? s.stops : []).map(cleanStop).filter(Boolean).slice(0, 300);
+  stops.forEach(x => { x.id = nextId++; });
+}
+function b64e(obj){
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  let bin = ""; bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function b64d(s){
+  s = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  const bin = atob(s);
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function shareUrl(){
+  return location.href.split("#")[0] + "#r=" + b64e(snapshot());
+}
+async function copyText(t, okMsg){
+  try { await navigator.clipboard.writeText(t); status(okMsg); return; } catch(e){}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    status(ok ? okMsg : "Não foi possível copiar. Selecione e copie manualmente.", !ok);
+  } catch(e){ status("Não foi possível copiar. Selecione e copie manualmente.", true); }
+}
+
+["origin","dest"].forEach(id => $(id).addEventListener("input", saveState));
+["endMode","metric","depart","dwell","costKm"].forEach(id => $(id).addEventListener("change", saveState));
+$("endMode").addEventListener("change", () => { $("destWrap").hidden = $("endMode").value !== "other"; });
 
 /* ---------- localização ---------- */
 let lastReq = 0;
@@ -319,7 +690,7 @@ async function nominatim(q){
     const j = await r.json();
     if (!j.length) return null;
     const p = {lat:parseFloat(j[0].lat), lng:parseFloat(j[0].lon)};
-    cache[key] = p; save("rot2_geo", cache);
+    cache[key] = p; save("rot3_geo", cache);
     return p;
   } catch(e){ return null; }
 }
@@ -346,12 +717,14 @@ async function cepLookup(cep){
       }
     } catch(e){}
   }
-  if (out){ cache[key] = out; save("rot2_geo", cache); }
+  if (out){ cache[key] = out; save("rot3_geo", cache); }
   return out;
 }
 
 async function locate(sp){
-  if (sp.lat != null && sp.lng != null) return {lat:sp.lat, lng:sp.lng, prec:"Coordenadas informadas"};
+  if (sp.lat != null && sp.lng != null) return {lat:sp.lat, lng:sp.lng, prec:sp.prec || "Coordenadas informadas"};
+  const pk = sp.pick;
+  if (pk && pk.tier === "exact") return {lat:pk.lat, lng:pk.lng, prec:"Local selecionado"};
   let street = "", bairro = sp.bairro || "", city = sp.city || "", uf = sp.uf || "";
   if (sp.cep){
     const c = await cepLookup(sp.cep);
@@ -361,18 +734,46 @@ async function locate(sp){
     }
   }
   const ufName = UF_NOMES[uf] || uf;
-  const tries = [];
-  if (street && city) tries.push([[street, bairro, city, ufName, "Brasil"], "Rua do CEP"]);
-  if (bairro && city) tries.push([[bairro, city, ufName, "Brasil"], "Bairro"]);
-  if (city) tries.push([[city, ufName, "Brasil"], "Centro da cidade (aproximado)"]);
-  for (const [parts, prec] of tries){
-    const p = await nominatim(parts.filter(Boolean).join(", "));
-    if (p) return {lat:p.lat, lng:p.lng, prec};
+  if (street && city){
+    const p = await nominatim([street, bairro, city, ufName, "Brasil"].filter(Boolean).join(", "));
+    if (p) return {lat:p.lat, lng:p.lng, prec:"Rua do CEP"};
+  }
+  if (pk && pk.tier === "district") return {lat:pk.lat, lng:pk.lng, prec:"Bairro selecionado"};
+  if (bairro && city){
+    const p = await nominatim([bairro, city, ufName, "Brasil"].filter(Boolean).join(", "));
+    if (p) return {lat:p.lat, lng:p.lng, prec:"Bairro"};
+  }
+  if (pk) return {lat:pk.lat, lng:pk.lng, prec:"Centro da cidade (selecionada)"};
+  if (city){
+    const p = await nominatim([city, ufName, "Brasil"].filter(Boolean).join(", "));
+    if (p) return {lat:p.lat, lng:p.lng, prec:"Centro da cidade (aproximado)"};
   }
   return null;
 }
 
-/* ---------- distâncias e otimização ---------- */
+function parseOrigin(t){
+  t = String(t || "").trim();
+  if (!t) return null;
+  const c = t.match(/^(-?\d{1,3}(?:[.,]\d+)?)\s*(?:;|,\s*|\s+)\s*(-?\d{1,3}(?:[.,]\d+)?)$/);
+  if (c){
+    const la = num(c[1]), ln = num(c[2]);
+    if (validCoords(la, ln)) return {lat:la, lng:ln, label:t};
+  }
+  const d = t.replace(/\D/g, "");
+  if (/^\d{5}-?\d{3}$/.test(t) || /^\d{8}$/.test(t)) return {cep:d, label:"CEP " + fmtCep(d)};
+  const parts = t.split(",").map(s => s.trim()).filter(Boolean);
+  const last = (parts[parts.length - 1] || "").toUpperCase();
+  if (parts.length >= 2 && UF_NOMES[last]){
+    return {city:parts[parts.length - 2], uf:last, bairro:parts.slice(0, -2).join(", "), label:t};
+  }
+  return {city:t, uf:"", bairro:"", label:t};
+}
+function resolvePoint(text, pick){
+  if (pick && isFinite(pick.lat) && isFinite(pick.lng)) return {lat:pick.lat, lng:pick.lng, prec:"Local selecionado", label:pick.label || text};
+  return parseOrigin(text);
+}
+
+/* ---------- distâncias ---------- */
 function haversine(a, b){
   const R = 6371000, t = x => x * Math.PI / 180;
   const dLat = t(b.lat - a.lat), dLng = t(b.lng - a.lng);
@@ -397,53 +798,46 @@ async function osrmRoute(pts){
     return j.code === "Ok" ? j.routes[0].geometry.coordinates : null;
   } catch(e){ return null; }
 }
-/* vizinho mais próximo + 2-opt; o nó 0 é a origem e fica na primeira posição */
-function optimize(S, n, closed){
-  const left = new Set();
-  for (let i = 1; i < n; i++) left.add(i);
-  const r = [0];
-  let cur = 0;
-  while (left.size){
-    let best = -1, bd = Infinity;
-    for (const j of left){ if (S[cur][j] < bd){ bd = S[cur][j]; best = j; } }
-    r.push(best); left.delete(best); cur = best;
-  }
-  const m = r.length;
-  let improved = true, guard = 0;
-  while (improved && guard++ < 300){
-    improved = false;
-    for (let i = 1; i < m - 1; i++){
-      for (let j = i + 1; j < m; j++){
-        const a = r[i-1], b = r[i], c = r[j];
-        const d = j + 1 < m ? r[j+1] : (closed ? r[0] : -1);
-        let delta = S[a][c] - S[a][b];
-        if (d >= 0) delta += S[b][d] - S[c][d];
-        if (delta < -1e-6){
-          for (let x = i, y = j; x < y; x++, y--){ const t = r[x]; r[x] = r[y]; r[y] = t; }
-          improved = true;
-        }
-      }
-    }
-  }
-  return r;
-}
 
 /* ---------- fluxo principal ---------- */
 let lastResult = null;
 
+function parseClock(v){
+  const m = String(v || "").match(/^(\d{1,2}):(\d{2})$/);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+function fmtClock(min){
+  const t = Math.round(min), day = Math.floor(t / 1440), m = ((t % 1440) + 1440) % 1440;
+  return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0") + (day > 0 ? " (+" + day + "d)" : "");
+}
+function fmtKm(m){ return (m / 1000).toLocaleString("pt-BR", {minimumFractionDigits:1, maximumFractionDigits:1}); }
+function fmtDur(min){
+  const t = Math.round(min), h = Math.floor(t / 60), m = t % 60;
+  return h ? h + " h " + String(m).padStart(2, "0") + " min" : m + " min";
+}
+function fmtBRL(v){ return v.toLocaleString("pt-BR", {style:"currency", currency:"BRL"}); }
+
 $("go").addEventListener("click", async () => {
-  const osp = parseOrigin($("origin").value);
+  const mode = $("endMode").value;
+  const osp = resolvePoint($("origin").value, originPick);
   if (!osp){ status("Informe a origem da rota.", true); $("origin").focus(); return; }
   if (!stops.length){ status("Adicione ao menos uma parada.", true); return; }
+  let dsp = null;
+  if (mode === "other"){
+    dsp = resolvePoint($("dest").value, destPick);
+    if (!dsp){ status("Informe o local de término.", true); $("dest").focus(); return; }
+  }
+  const byTime = $("metric").value === "time";
+  const departMin = parseClock($("depart").value);
+  const dwellDefault = Math.max(0, num($("dwell").value) || 0);
+  const costKm = Math.max(0, num($("costKm").value) || 0);
 
   $("go").disabled = true;
   $("result").innerHTML = "";
-  const closed = $("roundTrip").checked;
-
   try {
     status("Localizando a origem…");
     const o = await locate(osp);
-    if (!o){ status("Origem não encontrada. Use “Cidade, UF”, um CEP ou coordenadas.", true); return; }
+    if (!o){ status("Origem não encontrada. Escolha uma sugestão da lista ou use “Cidade, UF”, CEP ou coordenadas.", true); return; }
 
     const located = [], failed = [];
     for (let i = 0; i < stops.length; i++){
@@ -453,8 +847,17 @@ $("go").addEventListener("click", async () => {
     }
     if (!located.length){ status("Nenhuma parada foi localizada.", true); return; }
 
+    let dloc = null;
+    if (dsp){
+      status("Localizando o término…");
+      dloc = await locate(dsp);
+      if (!dloc){ status("Local de término não encontrado. Escolha uma sugestão da lista.", true); return; }
+    }
+
     const pts = [{lat:o.lat, lng:o.lng}].concat(located.map(s => ({lat:s.lat, lng:s.lng})));
+    if (dloc) pts.push({lat:dloc.lat, lng:dloc.lng});
     const n = pts.length;
+    const end = mode === "round" ? 0 : (dloc ? n - 1 : -1);
 
     status("Calculando distâncias por estrada…");
     const tbl = await osrmTable(pts);
@@ -471,28 +874,45 @@ $("go").addEventListener("click", async () => {
       }
     }
     const usedRoad = !!tbl;
-    const S = D.map((row, i) => row.map((v, j) => (v + D[j][i]) / 2));
+    const C = byTime ? T : D;
 
-    status("Otimizando a ordem de visita…");
+    status("Procurando a melhor ordem…");
     await sleep(20);
-    const order = optimize(S, n, closed);
-    const seq = order.slice();
-    if (closed) seq.push(0);
+    const sol = solveRoute(C, n, end, 1500);
+    const r = sol.order;
+    const seq = r.concat(end >= 0 ? [end] : []);
 
-    let totalD = 0, totalT = 0;
+    const base = [0];
+    for (let i = 1; i <= located.length; i++) base.push(i);
+    const baseCost = pathCost(C, base, end), optCost = pathCost(C, r, end);
+
     const legs = [];
-    for (let k = 1; k < seq.length; k++){
-      const a = seq[k-1], b = seq[k];
-      legs.push({d:D[a][b], t:T[a][b]});
-      totalD += D[a][b]; totalT += T[a][b];
+    for (let k = 1; k < seq.length; k++) legs.push({d:D[seq[k-1]][seq[k]], t:T[seq[k-1]][seq[k]]});
+
+    const rows = [];
+    let t = departMin == null ? 0 : departMin, accD = 0, totalDwell = 0, driveSec = 0;
+    rows.push({kind:"origin", n:"Origem", title:osp.label || "Origem", detail:"", prec:o.prec, lat:o.lat, lng:o.lng, depart:t});
+    for (let k = 1; k < r.length; k++){
+      const leg = legs[k - 1], s = located[r[k] - 1];
+      accD += leg.d; driveSec += leg.t; t += leg.t / 60;
+      const dw = s.dwell != null ? s.dwell : dwellDefault;
+      rows.push({kind:"stop", n:k, s, title:stopTitle(s), detail:stopDetail(s), prec:s.prec, lat:s.lat, lng:s.lng, legD:leg.d, legT:leg.t, accD, arrive:t, dwell:dw});
+      t += dw; totalDwell += dw;
+    }
+    if (end >= 0){
+      const leg = legs[r.length - 1];
+      accD += leg.d; driveSec += leg.t; t += leg.t / 60;
+      rows.push({kind:"end", n:"Fim", title:mode === "round" ? "Retorno à origem" : (dsp.label || "Término"), detail:"", prec:mode === "round" ? o.prec : dloc.prec, lat:pts[end].lat, lng:pts[end].lng, legD:leg.d, legT:leg.t, accD, arrive:t});
     }
 
     status("Traçando o mapa…");
     const geom = await osrmRoute(seq.map(i => pts[i]));
-    lastResult = {osp, o, seq, pts, located, legs, totalD, totalT, closed, usedRoad, failed};
+    lastResult = {osp, o, dsp, dloc, mode, pts, seq, rows, located, failed, usedRoad, sol, byTime, baseCost, optCost,
+      totalD:accD, driveMin:driveSec / 60, totalDwell, finishMin:t, hasClock:departMin != null, costKm, count:located.length};
     draw(geom);
     renderResult();
     status("Rota calculada.");
+    if (window.innerWidth <= 860) $("result").scrollIntoView({behavior:"smooth", block:"start"});
   } catch(err){
     status("Ocorreu um erro ao calcular a rota. Verifique a conexão e tente de novo.", true);
   } finally {
@@ -500,8 +920,8 @@ $("go").addEventListener("click", async () => {
   }
 });
 
-function pin(label, origin){
-  return L.divIcon({className:"", html:`<div class="pin ${origin ? "o" : ""}">${label}</div>`, iconSize:[26,26], iconAnchor:[13,13]});
+function pin(label, cls){
+  return L.divIcon({className:"", html:`<div class="pin ${cls || ""}">${esc(label)}</div>`, iconSize:[26,26], iconAnchor:[13,13]});
 }
 
 function draw(geom){
@@ -509,96 +929,162 @@ function draw(geom){
   layer.clearLayers();
   const latlngs = geom ? geom.map(c => [c[1], c[0]]) : r.seq.map(i => [r.pts[i].lat, r.pts[i].lng]);
   const line = L.polyline(latlngs, {color:"#0f6b6b", weight:4, opacity:.85}).addTo(layer);
-  L.marker([r.o.lat, r.o.lng], {icon:pin("O", true)}).bindPopup("<b>Origem</b><br>" + esc(r.osp.label)).addTo(layer);
-  r.seq.filter(v => v !== 0).forEach((idx, k) => {
-    const s = r.located[idx - 1];
-    L.marker([s.lat, s.lng], {icon:pin(k + 1, false)})
-      .bindPopup("<b>" + (k + 1) + ". " + esc(title(s)) + "</b><br>" + esc(detail(s)) + "<br><i>" + esc(s.prec) + "</i>")
-      .addTo(layer);
+  L.marker([r.o.lat, r.o.lng], {icon:pin("O", "o")}).bindPopup("<b>Origem</b><br>" + esc(r.osp.label || "")).addTo(layer);
+  r.rows.forEach(row => {
+    if (row.kind === "stop"){
+      L.marker([row.lat, row.lng], {icon:pin(row.n)})
+        .bindPopup("<b>" + row.n + ". " + esc(row.title) + "</b><br>" + esc(row.detail) + (row.detail ? "<br>" : "") + "<i>" + esc(row.prec) + "</i>")
+        .addTo(layer);
+    } else if (row.kind === "end" && r.mode === "other"){
+      L.marker([row.lat, row.lng], {icon:pin("D", "o")}).bindPopup("<b>Término</b><br>" + esc(row.title)).addTo(layer);
+    }
   });
   map.fitBounds(line.getBounds(), {padding:[30,30]});
-}
-
-function fmtKm(m){ return (m / 1000).toLocaleString("pt-BR", {minimumFractionDigits:1, maximumFractionDigits:1}); }
-function fmtTime(s){
-  const min = Math.round(s / 60), h = Math.floor(min / 60), m = min % 60;
-  return h ? h + " h " + String(m).padStart(2, "0") + " min" : m + " min";
 }
 
 function gmapsLinks(r){
   const P = r.seq.map(i => r.pts[i]);
   const f = p => p.lat.toFixed(6) + "," + p.lng.toFixed(6);
   const out = [];
-  let start = 0, part = 1;
+  let start = 0;
   while (start < P.length - 1){
     const end = Math.min(start + 10, P.length - 1);
     const way = P.slice(start + 1, end).map(f).join("|");
     let u = "https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=" + encodeURIComponent(f(P[start])) + "&destination=" + encodeURIComponent(f(P[end]));
     if (way) u += "&waypoints=" + encodeURIComponent(way);
-    out.push({part, url:u});
-    start = end; part++;
+    out.push(u);
+    start = end;
   }
   return out;
 }
+function pointLink(lat, lng){ return "https://www.google.com/maps/search/?api=1&query=" + lat.toFixed(6) + "," + lng.toFixed(6); }
 
 function renderResult(){
   const r = lastResult;
-  const lines = r.closed ? r.seq.slice(1, -1) : r.seq.slice(1);
-  const body = [];
-  body.push(`<tr><td class="n">Origem</td><td>${esc(r.osp.label)}<br><span class="count">${esc(r.o.prec)}</span></td><td class="r"></td><td class="r"></td></tr>`);
-  let acc = 0;
-  lines.forEach((idx, k) => {
-    const s = r.located[idx - 1];
-    acc += r.legs[k].d;
-    body.push(`<tr><td class="n">${k + 1}</td><td><b>${esc(title(s))}</b><br><span class="count">${esc(detail(s))}${detail(s) ? " · " : ""}${esc(s.prec)}</span></td><td class="r">${fmtKm(r.legs[k].d)} km</td><td class="r">${fmtKm(acc)} km</td></tr>`);
-  });
-  if (r.closed){
-    const lg = r.legs[r.legs.length - 1];
-    acc += lg.d;
-    body.push(`<tr><td class="n">Fim</td><td>Retorno à origem</td><td class="r">${fmtKm(lg.d)} km</td><td class="r">${fmtKm(acc)} km</td></tr>`);
+  const links = gmapsLinks(r);
+  const clock = r.hasClock;
+  const saved = r.baseCost - r.optCost;
+  const savedPct = r.baseCost > 0 ? saved / r.baseCost * 100 : 0;
+
+  const tiles = [];
+  tiles.push(`<div class="tile"><b>${fmtKm(r.totalD)} km</b><span>distância total</span></div>`);
+  tiles.push(`<div class="tile"><b>${fmtDur(r.driveMin)}</b><span>tempo de direção</span></div>`);
+  if (r.totalDwell > 0) tiles.push(`<div class="tile"><b>${fmtDur(r.driveMin + r.totalDwell)}</b><span>tempo total com paradas</span></div>`);
+  if (clock) tiles.push(`<div class="tile"><b>${fmtClock(r.finishMin)}</b><span>fim previsto</span></div>`);
+  if (r.costKm > 0) tiles.push(`<div class="tile"><b>${fmtBRL(r.totalD / 1000 * r.costKm)}</b><span>custo estimado</span></div>`);
+  if (r.count > 1){
+    if (saved > (r.byTime ? 30 : 100)){
+      const txt = r.byTime ? fmtDur(saved / 60) : fmtKm(saved) + " km";
+      tiles.push(`<div class="tile good"><b>−${txt}</b><span>${savedPct.toFixed(0)}% a menos que a ordem digitada</span></div>`);
+    } else {
+      tiles.push(`<div class="tile"><b>Já era a melhor</b><span>a ordem digitada coincide com a rota</span></div>`);
+    }
   }
-  const gl = gmapsLinks(r);
-  const links = gl.map(l => `<a href="${l.url}" target="_blank" rel="noopener">Abrir no Google Maps${gl.length > 1 ? " (parte " + l.part + ")" : ""}</a>`).join("");
-  let html = `<div class="sum"><b>${fmtKm(r.totalD)} km</b><span>distância total</span><b>${fmtTime(r.totalT)}</b><span>tempo estimado de direção</span><b>${lines.length}</b><span>${lines.length === 1 ? "parada" : "paradas"}</span></div>`;
-  html += `<div class="row links" style="margin-bottom:8px"><button type="button" id="exp">Exportar Excel</button>${links}</div>`;
-  html += `<div class="tw"><table><thead><tr><th>Ordem</th><th>Parada</th><th class="r">Trecho</th><th class="r">Acumulado</th></tr></thead><tbody>${body.join("")}</tbody></table></div>`;
+
+  const acts = [];
+  links.forEach((u, i) => acts.push(`<a class="btn ${i === 0 ? "primary" : ""}" href="${u}" target="_blank" rel="noopener">Abrir no Google Maps${links.length > 1 ? " (parte " + (i + 1) + " de " + links.length + ")" : ""}</a>`));
+  acts.push(`<button type="button" id="cpLink">Copiar link${links.length > 1 ? "s" : ""} do Maps</button>`);
+  acts.push(`<button type="button" id="exp" class="primary">Baixar planilha (Excel)</button>`);
+  acts.push(`<button type="button" id="cpShare">Copiar link desta rota</button>`);
+  acts.push(`<button type="button" id="prt">Imprimir</button>`);
+
+  const head = `<tr><th>Ordem</th><th>Parada</th>${clock ? "<th class=\"r\">Chegada</th>" : ""}<th class="r">Trecho</th><th class="r">Acumulado</th></tr>`;
+  const body = r.rows.map(row => {
+    if (row.kind === "origin"){
+      return `<tr><td class="n">Origem</td><td>${esc(row.title)}<br><span class="count">${esc(row.prec)}</span></td>${clock ? `<td class="r">${fmtClock(row.depart)}<br><span class="count">saída</span></td>` : ""}<td class="r"></td><td class="r"></td></tr>`;
+    }
+    const sub = [row.detail, row.prec].filter(Boolean).join(" · ");
+    const dwellNote = row.kind === "stop" && row.dwell > 0 ? `<br><span class="count">${row.dwell} min no local</span>` : "";
+    return `<tr><td class="n">${row.n}</td><td><b>${esc(row.title)}</b><br><span class="count">${esc(sub)}</span></td>${clock ? `<td class="r">${fmtClock(row.arrive)}${dwellNote}</td>` : ""}<td class="r">${fmtKm(row.legD)} km<br><span class="count">${fmtDur(row.legT / 60)}</span></td><td class="r">${fmtKm(row.accD)} km</td></tr>`;
+  }).join("");
+
+  let html = `<div class="tiles">${tiles.join("")}</div><div class="actions">${acts.join("")}</div>`;
+  html += `<div class="tw"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
   if (r.failed.length){
-    html += `<div class="warn">Paradas não localizadas e fora da rota: ${r.failed.map(s => esc(title(s))).join("; ")}. Confira cidade, estado, CEP ou coordenadas.</div>`;
+    html += `<div class="warn">Paradas não localizadas e fora da rota: ${r.failed.map(s => esc(stopTitle(s))).join("; ")}. Confira cidade, estado, CEP ou coordenadas.</div>`;
   }
   if (r.located.some(s => s.prec.indexOf("Centro da cidade") === 0)){
-    html += `<div class="warn">Algumas paradas usam o centro da cidade. Informe bairro, CEP ou coordenadas para uma rota mais precisa.</div>`;
+    html += `<div class="warn">Algumas paradas usam o centro da cidade. Escolha uma sugestão de endereço ou informe bairro, CEP ou coordenadas para uma rota mais precisa.</div>`;
   }
-  html += `<div class="note">${r.usedRoad ? "Distâncias e tempos por estrada (OSRM, dados do OpenStreetMap)." : "Serviço de rotas indisponível: distâncias estimadas em linha reta × 1,25 e tempo a 60 km/h."} A ordem vem de uma heurística (vizinho mais próximo + 2-opt), que costuma chegar muito perto do melhor trajeto, sem garantia matemática.</div>`;
+  const how = r.sol.exact ? "Melhor ordem calculada por inteiro: todas as combinações foram avaliadas, então este é o melhor trajeto possível para o critério escolhido." : "Muitas paradas para testar todas as combinações. A ordem vem de " + r.sol.starts + " tentativas com 2-opt e Or-opt, que costumam chegar muito perto do melhor trajeto, sem garantia matemática.";
+  html += `<div class="note">${how} ${r.usedRoad ? "Distâncias e tempos por estrada (OSRM, dados do OpenStreetMap), sem considerar trânsito." : "Serviço de rotas indisponível: distâncias estimadas em linha reta × 1,25 e tempo a 60 km/h."}</div>`;
   $("result").innerHTML = html;
   $("exp").addEventListener("click", exportXlsx);
+  $("prt").addEventListener("click", () => window.print());
+  $("cpLink").addEventListener("click", () => copyText(links.join("\n"), links.length > 1 ? "Links do Maps copiados." : "Link do Maps copiado."));
+  $("cpShare").addEventListener("click", () => copyText(shareUrl(), "Link da rota copiado. Quem abrir verá as mesmas paradas."));
 }
 
 function exportXlsx(){
   const r = lastResult;
-  const lines = r.closed ? r.seq.slice(1, -1) : r.seq.slice(1);
-  const out = [];
-  let acc = 0;
-  lines.forEach((idx, k) => {
-    const s = r.located[idx - 1];
-    acc += r.legs[k].d;
-    out.push({
-      "Ordem": k + 1, "Identificação": s.name, "Cidade": s.city, "UF": s.uf, "Bairro": s.bairro, "CEP": s.cep,
-      "Latitude": Math.round(s.lat * 1e6) / 1e6, "Longitude": Math.round(s.lng * 1e6) / 1e6, "Precisão": s.prec,
-      "Trecho (km)": Math.round(r.legs[k].d / 100) / 10, "Acumulado (km)": Math.round(acc / 100) / 10
-    });
+  const clock = r.hasClock;
+  const rows = r.rows.map(row => {
+    const s = row.s || {};
+    const o = {
+      "Ordem": row.kind === "origin" ? 0 : row.n,
+      "Parada": row.title,
+      "Cidade": row.kind === "stop" ? (s.city || "") : "",
+      "UF": row.kind === "stop" ? (s.uf || "") : "",
+      "Bairro": row.kind === "stop" ? (s.bairro || "") : "",
+      "CEP": row.kind === "stop" && s.cep ? fmtCep(s.cep) : "",
+      "Latitude": Math.round(row.lat * 1e6) / 1e6,
+      "Longitude": Math.round(row.lng * 1e6) / 1e6,
+      "Precisão da localização": row.prec
+    };
+    if (clock) o["Chegada prevista"] = row.kind === "origin" ? "" : fmtClock(row.arrive);
+    if (clock) o["Saída prevista"] = row.kind === "origin" ? fmtClock(row.depart) : (row.kind === "stop" ? fmtClock(row.arrive + row.dwell) : "");
+    o["Tempo no local (min)"] = row.kind === "stop" ? row.dwell : "";
+    o["Trecho (km)"] = row.legD != null ? Math.round(row.legD / 100) / 10 : "";
+    o["Trecho (min)"] = row.legT != null ? Math.round(row.legT / 60) : "";
+    o["Acumulado (km)"] = row.accD != null ? Math.round(row.accD / 100) / 10 : "";
+    o["Link no Google Maps"] = "Abrir no Maps";
+    return o;
   });
-  if (r.closed){
-    const lg = r.legs[r.legs.length - 1];
-    out.push({"Ordem":"Fim","Identificação":"Retorno à origem","Cidade":"","UF":"","Bairro":"","CEP":"","Latitude":"","Longitude":"","Precisão":"","Trecho (km)":Math.round(lg.d / 100) / 10,"Acumulado (km)":Math.round((acc + lg.d) / 100) / 10});
-  }
-  const ws = XLSX.utils.json_to_sheet(out);
-  ws["!cols"] = [{wch:7},{wch:24},{wch:22},{wch:5},{wch:20},{wch:10},{wch:11},{wch:11},{wch:28},{wch:12},{wch:14}];
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const keys = Object.keys(rows[0]);
+  const linkCol = keys.indexOf("Link no Google Maps");
+  r.rows.forEach((row, i) => {
+    const addr = XLSX.utils.encode_cell({r:i + 1, c:linkCol});
+    if (ws[addr]) ws[addr].l = {Target:pointLink(row.lat, row.lng), Tooltip:"Abrir no Google Maps"};
+  });
+  ws["!cols"] = keys.map(k => ({wch:k === "Parada" ? 34 : (k === "Precisão da localização" ? 28 : (k === "Bairro" || k === "Cidade" ? 20 : 14))}));
+  const links = gmapsLinks(r);
+  const resumo = [
+    ["Resumo da rota"],
+    ["Distância total (km)", Math.round(r.totalD / 100) / 10],
+    ["Tempo de direção", fmtDur(r.driveMin)],
+    ["Número de paradas", r.count]
+  ];
+  if (r.totalDwell > 0) resumo.push(["Tempo total com paradas", fmtDur(r.driveMin + r.totalDwell)]);
+  if (clock) resumo.push(["Fim previsto", fmtClock(r.finishMin)]);
+  if (r.costKm > 0) resumo.push(["Custo estimado (R$)", Math.round(r.totalD / 1000 * r.costKm * 100) / 100]);
+  resumo.push([]);
+  links.forEach((u, i) => resumo.push(["Rota no Google Maps" + (links.length > 1 ? " (parte " + (i + 1) + ")" : ""), u]));
+  const ws2 = XLSX.utils.aoa_to_sheet(resumo);
+  ws2["!cols"] = [{wch:34}, {wch:80}];
+  links.forEach((u, i) => {
+    const addr = XLSX.utils.encode_cell({r:resumo.length - links.length + i, c:1});
+    if (ws2[addr]) ws2[addr].l = {Target:u};
+  });
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Rota");
+  XLSX.utils.book_append_sheet(wb, ws, "Roteiro");
+  XLSX.utils.book_append_sheet(wb, ws2, "Resumo");
   XLSX.writeFile(wb, "rota_otimizada.xlsx");
 }
 
-renderStops();
+/* ---------- inicialização ---------- */
+(function init(){
+  let init = load("rot3_state", {});
+  let fromHash = false;
+  if (location.hash.indexOf("#r=") === 0){
+    try { init = b64d(location.hash.slice(3)); fromHash = true; } catch(e){}
+  }
+  applyState(init);
+  renderStops();
+  if (fromHash && stops.length && $("origin").value.trim()){
+    setTimeout(() => { if (!$("go").disabled) $("go").click(); }, 400);
+  }
+})();
 })();
 </script>
 </body>

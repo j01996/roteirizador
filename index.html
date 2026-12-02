@@ -112,7 +112,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
         <legend>1. Origem e término</legend>
         <div class="acw">
           <label for="origin">Origem</label>
-          <input type="text" id="origin" placeholder="Digite cidade, bairro, endereço, CEP ou coordenadas" autocomplete="off">
+          <input type="text" id="origin" placeholder="Cidade, endereço, CEP, coordenadas ou link do Google Maps" autocomplete="off">
         </div>
         <label for="endMode">Término</label>
         <select id="endMode">
@@ -122,7 +122,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
         </select>
         <div class="acw" id="destWrap" hidden>
           <label for="dest">Local de término</label>
-          <input type="text" id="dest" placeholder="Digite cidade, bairro ou endereço" autocomplete="off">
+          <input type="text" id="dest" placeholder="Cidade, endereço ou link do Google Maps" autocomplete="off">
         </div>
       </fieldset>
 
@@ -144,6 +144,9 @@ td.r,th.r{text-align:right;white-space:nowrap}
             <div><label for="fLng">Longitude</label><input type="text" id="fLng" inputmode="decimal" placeholder="-47.0608"></div>
             <div><label for="fDwell">Tempo (min)</label><input type="text" id="fDwell" inputmode="numeric" placeholder="padrão"></div>
           </div>
+          <label for="fLink">Link do Google Maps (opcional)</label>
+          <input type="text" id="fLink" placeholder="Cole o link de um local compartilhado">
+          <p class="hint" id="linkInfo"></p>
           <p class="hint">Escolha uma sugestão da lista para fixar o local exato. Sem sugestão, vale esta ordem: coordenadas, CEP, bairro e centro da cidade. Latitude, longitude e tempo no local são opcionais.</p>
           <div class="row" style="margin-top:10px">
             <button type="submit" class="primary">Adicionar parada</button>
@@ -465,7 +468,7 @@ function attachAC(input, opts){
     if (opts.onType) opts.onType();
     clearTimeout(timer);
     const q = input.value.trim();
-    if (q.length < 3){ items = []; close(); return; }
+    if (q.length < 3 || /^https?:/i.test(q)){ items = []; close(); return; }
     timer = setTimeout(() => fetchSug(q), 300);
   });
   input.addEventListener("keydown", e => {
@@ -505,6 +508,75 @@ attachAC($("fCity"), {
   }
 });
 $("fUF").addEventListener("change", () => { formPick = null; });
+
+/* ---------- links do Google Maps ---------- */
+const MAPS_SHORT_MSG = "Esse é um link curto do Google Maps, que a página não consegue abrir sozinha. Abra o link no navegador, copie o endereço completo da barra de endereços (começa com google.com/maps) e cole aqui.";
+
+function parseMapsLink(t){
+  t = String(t || "").trim();
+  if (!/^https?:\/\//i.test(t)) return null;
+  let u;
+  try { u = new URL(t); } catch(e){ return null; }
+  const host = u.hostname.toLowerCase();
+  if (host === "maps.app.goo.gl" || (host === "goo.gl" && /^\/maps/i.test(u.pathname))) return {short:true};
+  const isMaps = /(^|\.)google\.[a-z.]+$/.test(host) && (/^\/maps/i.test(u.pathname) || host.indexOf("maps.") === 0);
+  if (!isMaps) return null;
+  let full = t;
+  try { full = decodeURIComponent(t); } catch(e){}
+  let lat = null, lng = null, approx = false;
+  const m = full.match(/!3d(-?\d{1,3}(?:\.\d+)?)!4d(-?\d{1,3}(?:\.\d+)?)/);
+  if (m){ lat = Number(m[1]); lng = Number(m[2]); }
+  if (!validCoords(lat, lng)){
+    lat = lng = null;
+    for (const k of ["q", "query", "ll", "destination", "daddr"]){
+      const v = u.searchParams.get(k);
+      const mm = v && v.match(/^\s*(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$/);
+      if (mm){ lat = Number(mm[1]); lng = Number(mm[2]); break; }
+    }
+  }
+  if (!validCoords(lat, lng)){
+    lat = lng = null;
+    const at = u.pathname.match(/@(-?\d{1,3}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)/);
+    if (at){ lat = Number(at[1]); lng = Number(at[2]); approx = true; }
+  }
+  if (!validCoords(lat, lng)) return null;
+  let name = "";
+  const pm = u.pathname.match(/\/maps\/(?:place|search)\/([^/@]+)/i);
+  if (pm){
+    try { name = decodeURIComponent(pm[1].replace(/\+/g, " ")); } catch(e){ name = pm[1].replace(/\+/g, " "); }
+  }
+  if (/^-?\d{1,3}(?:\.\d+)?\s*,\s*-?\d{1,3}(?:\.\d+)?$/.test(name.trim())) name = "";
+  return {lat, lng, name:name.trim().slice(0, 100), approx};
+}
+function linkLabel(m){ return m.name || ("Local do link (" + m.lat.toFixed(5) + ", " + m.lng.toFixed(5) + ")"); }
+
+function handleLinkInput(input, setPick){
+  const v = input.value.trim();
+  if (!/^https?:\/\//i.test(v)) return;
+  const m = parseMapsLink(v);
+  if (!m){ status("Link não reconhecido. Use o link de um local do Google Maps (Compartilhar, depois Copiar link).", true); return; }
+  if (m.short){ status(MAPS_SHORT_MSG, true); return; }
+  const label = linkLabel(m);
+  input.value = label;
+  setPick({lat:m.lat, lng:m.lng, label});
+  status("Local reconhecido pelo link: " + label + (m.approx ? " (posição aproximada)" : "") + ".");
+}
+$("origin").addEventListener("input", () => handleLinkInput($("origin"), p => { originPick = p; saveState(); }));
+$("dest").addEventListener("input", () => handleLinkInput($("dest"), p => { destPick = p; saveState(); }));
+
+function updateLinkInfo(){
+  const v = $("fLink").value.trim(), el = $("linkInfo");
+  if (!v){ el.textContent = ""; return; }
+  const m = parseMapsLink(v);
+  if (!m) el.textContent = "Link não reconhecido. Use o link de um local do Google Maps (Compartilhar, depois Copiar link).";
+  else if (m.short) el.textContent = MAPS_SHORT_MSG;
+  else el.textContent = "Local reconhecido: " + linkLabel(m) + (m.approx ? " (posição aproximada)" : "") + ".";
+}
+$("fLink").addEventListener("input", updateLinkInfo);
+$("fCity").addEventListener("input", () => {
+  const v = $("fCity").value.trim();
+  if (/^https?:\/\//i.test(v)){ $("fLink").value = v; $("fCity").value = ""; updateLinkInfo(); }
+});
 
 /* ---------- paradas ---------- */
 function makeStop(f, pick){
@@ -558,13 +630,23 @@ function formError(msg){ $("formErr").textContent = msg || ""; }
 
 $("stopForm").addEventListener("submit", e => {
   e.preventDefault();
-  const r = makeStop({name:$("fName").value, city:$("fCity").value, uf:$("fUF").value, bairro:$("fBairro").value, cep:$("fCep").value, lat:$("fLat").value, lng:$("fLng").value, dwell:$("fDwell").value}, formPick);
+  let pick = formPick, nameVal = $("fName").value;
+  const lv = $("fLink").value.trim();
+  if (lv){
+    const m = parseMapsLink(lv);
+    if (!m){ formError("Link do Google Maps não reconhecido. Use o link de um local (Compartilhar, depois Copiar link)."); return; }
+    if (m.short){ formError(MAPS_SHORT_MSG); return; }
+    pick = {lat:m.lat, lng:m.lng, tier:m.approx ? "district" : "exact", label:linkLabel(m)};
+    if (!nameVal.trim() && m.name) nameVal = m.name;
+  }
+  const r = makeStop({name:nameVal, city:$("fCity").value, uf:$("fUF").value, bairro:$("fBairro").value, cep:$("fCep").value, lat:$("fLat").value, lng:$("fLng").value, dwell:$("fDwell").value}, pick);
   if (r.error){ formError(r.error); return; }
   formError("");
   stops.push(r.stop);
   formPick = null;
-  ["fName","fCity","fBairro","fCep","fLat","fLng","fDwell"].forEach(id => $(id).value = "");
+  ["fName","fCity","fBairro","fCep","fLat","fLng","fDwell","fLink"].forEach(id => $(id).value = "");
   $("fUF").value = "";
+  updateLinkInfo();
   renderStops();
   $("fName").focus();
 });
@@ -599,7 +681,19 @@ $("pasteAdd").addEventListener("click", () => {
     const c = line.split(/\t|;/).map(x => x.trim());
     const head = norm(c[0]);
     if (i === 0 && (head === "nome" || head === "identificacao")) return;
-    const r = makeStop({name:c[0], city:c[1], uf:c[2], bairro:c[3], cep:c[4], lat:c[5], lng:c[6], dwell:c[7]}, null);
+    let pick = null, nm = /^https?:\/\//i.test(c[0] || "") ? "" : c[0];
+    for (let k = 0; k < c.length; k++){
+      if (/^https?:\/\//i.test(c[k] || "")){
+        const m = parseMapsLink(c[k]);
+        c[k] = "";
+        if (m && !m.short){
+          pick = {lat:m.lat, lng:m.lng, tier:m.approx ? "district" : "exact", label:linkLabel(m)};
+          if (!nm && m.name) nm = m.name;
+        } else pick = false;
+      }
+    }
+    if (pick === false){ bad.push("linha " + (i + 1)); return; }
+    const r = makeStop({name:nm, city:c[1], uf:c[2], bairro:c[3], cep:c[4], lat:c[5], lng:c[6], dwell:c[7]}, pick);
     if (r.error) bad.push("linha " + (i + 1)); else { stops.push(r.stop); added++; }
   });
   renderStops();

@@ -152,6 +152,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
             <div><label for="fLat">Latitude</label><input type="text" id="fLat" inputmode="decimal" placeholder="-22.9056"></div>
             <div><label for="fLng">Longitude</label><input type="text" id="fLng" inputmode="decimal" placeholder="-47.0608"></div>
           </div>
+          <div><label for="fDriver">Motorista (opcional)</label><input type="text" id="fDriver" maxlength="80" placeholder="Nome do motorista" autocomplete="off"></div>
           <div class="grid2e">
             <div><label for="fDwell">Tempo no local (min)</label><input type="text" id="fDwell" inputmode="numeric" placeholder="padrão"></div>
             <div><label for="fPos">Posição fixa</label><input type="text" id="fPos" inputmode="numeric" placeholder="automática"></div>
@@ -172,14 +173,14 @@ td.r,th.r{text-align:right;white-space:nowrap}
           <input type="file" id="fileIn" accept=".xlsx,.xls,.csv,.txt">
           <label class="check" for="replaceStops"><input type="checkbox" id="replaceStops"> Substituir as paradas atuais</label>
           <div class="row" style="margin-top:8px"><button type="button" id="tplBtn">Baixar modelo da planilha</button></div>
-          <p class="hint">As colunas são reconhecidas pelo título: Parada (ou Nome, Cliente), Cidade, Estado (ou UF), Bairro, CEP, Latitude e Longitude (ou Coordenadas), Tempo no local, Posição fixa e Link do Google Maps. Em cada linha basta ter Cidade e Estado, um CEP ou as coordenadas. Bairro, CEP e coordenadas são opcionais.</p>
+          <p class="hint">As colunas são reconhecidas pelo título: Parada (ou Nome, Cliente), Cidade, Estado (ou UF), Bairro, CEP, Latitude e Longitude (ou Coordenadas), Tempo no local, Posição fixa, Link do Google Maps e Motorista. Em cada linha basta ter Cidade e Estado, um CEP ou as coordenadas. Bairro, CEP e coordenadas são opcionais.</p>
           <div id="importInfo" class="hint" role="status"></div>
         </details>
 
         <details>
           <summary>Colar várias paradas de uma vez</summary>
           <label for="paste">Uma parada por linha. Separe os campos com ponto e vírgula ou tabulação (dá para colar direto do Excel)</label>
-          <textarea id="paste" placeholder="Nome; Cidade; UF; Bairro; CEP; Latitude; Longitude; Minutos; Posição fixa&#10;Cliente A; Jundiaí; SP; Centro&#10;Cliente B; ; ; ; 13015-000&#10;Cliente C; ; ; ; ; -22.7; -47.3; 30"></textarea>
+          <textarea id="paste" placeholder="Nome; Cidade; UF; Bairro; CEP; Latitude; Longitude; Minutos; Posição fixa; Link; Motorista&#10;Cliente A; Jundiaí; SP; Centro&#10;Cliente B; ; ; ; 13015-000&#10;Cliente C; ; ; ; ; -22.7; -47.3; 30"></textarea>
           <div class="row" style="margin-top:8px"><button type="button" id="pasteAdd">Adicionar da lista</button></div>
         </details>
 
@@ -757,7 +758,7 @@ function makeStop(f, pick){
   const uf = String(f.uf || "").trim().toUpperCase();
   const hasCoord = validCoords(lat, lng);
   if (!hasCoord && !cep && !pick && !(city && uf)) return {error:city ? "Escolha o estado da cidade ou selecione uma sugestão da lista." : "Informe a cidade e o estado, um CEP ou as coordenadas."};
-  return {stop:{id:nextId++, name:String(f.name || "").trim(), city, uf, bairro:String(f.bairro || "").trim(), cep, lat:hasCoord ? lat : null, lng:hasCoord ? lng : null, pick:pick || null, dwell, pos}};
+  return {stop:{id:nextId++, name:String(f.name || "").trim(), city, uf, bairro:String(f.bairro || "").trim(), cep, lat:hasCoord ? lat : null, lng:hasCoord ? lng : null, pick:pick || null, dwell, pos, driver:String(f.driver || "").trim().slice(0, 80)}};
 }
 
 function stopTitle(s){
@@ -769,6 +770,7 @@ function stopTitle(s){
 }
 function stopDetail(s){
   const p = [];
+  if (s.driver) p.push("Motorista: " + s.driver);
   if (s.name && s.city) p.push((s.bairro ? s.bairro + ", " : "") + s.city + (s.uf ? " / " + s.uf : ""));
   if (s.cep) p.push("CEP " + fmtCep(s.cep));
   if (s.lat != null) p.push(s.lat + ", " + s.lng);
@@ -804,12 +806,12 @@ $("stopForm").addEventListener("submit", e => {
     pick = {lat:m.lat, lng:m.lng, tier:m.approx ? "district" : "exact", label:linkLabel(m)};
     if (!nameVal.trim() && m.name) nameVal = m.name;
   }
-  const r = makeStop({name:nameVal, city:$("fCity").value, uf:$("fUF").value, bairro:$("fBairro").value, cep:$("fCep").value, lat:$("fLat").value, lng:$("fLng").value, dwell:$("fDwell").value, pos:$("fPos").value}, pick);
+  const r = makeStop({name:nameVal, city:$("fCity").value, uf:$("fUF").value, bairro:$("fBairro").value, cep:$("fCep").value, lat:$("fLat").value, lng:$("fLng").value, dwell:$("fDwell").value, pos:$("fPos").value, driver:$("fDriver").value}, pick);
   if (r.error){ formError(r.error); return; }
   stops.push(r.stop);
   formError(positionsMessage());
   formPick = null;
-  ["fName","fCity","fBairro","fCep","fLat","fLng","fDwell","fPos","fLink"].forEach(id => $(id).value = "");
+  ["fName","fCity","fBairro","fCep","fLat","fLng","fDwell","fPos","fLink","fDriver"].forEach(id => $(id).value = "");
   $("fUF").value = "";
   updateLinkInfo();
   renderStops();
@@ -874,7 +876,7 @@ $("pasteAdd").addEventListener("click", () => {
       }
     }
     if (pick === false){ bad.push("linha " + (i + 1)); return; }
-    const r = makeStop({name:nm, city:c[1], uf:c[2], bairro:c[3], cep:c[4], lat:c[5], lng:c[6], dwell:c[7], pos:c[8]}, pick);
+    const r = makeStop({name:nm, city:c[1], uf:c[2], bairro:c[3], cep:c[4], lat:c[5], lng:c[6], dwell:c[7], pos:c[8], driver:c[10]}, pick);
     if (r.error) bad.push("linha " + (i + 1)); else { stops.push(r.stop); added++; }
   });
   renderStops();
@@ -894,6 +896,7 @@ const FIELD_SYNS = [
   ["pos", ["posicao fixa", "posicao", "sequencia", "ordem"]],
   ["dwell", ["tempo no local", "tempo", "minutos", "duracao"]],
   ["link", ["link do google maps", "google maps", "link", "maps"]],
+  ["driver", ["motorista", "condutor"]],
   ["name", ["nome da parada", "parada", "nome", "cliente", "razao social", "identificacao", "destino", "descricao"]]
 ];
 const COORD_RE = /^\s*(-?\d{1,3}(?:[.,]\d+)?)\s*(?:;|,|\s)\s*(-?\d{1,3}(?:[.,]\d+)?)\s*$/;
@@ -933,7 +936,7 @@ function cepImport(v){
 }
 function rowToFields(row, map){
   const g = k => map[k] ? cellStr(row[map[k]]) : "";
-  const f = {name:g("name"), city:g("city"), uf:normUF(g("uf")), bairro:g("bairro"), cep:cepImport(map.cep ? row[map.cep] : ""), lat:g("lat"), lng:g("lng"), dwell:g("dwell"), pos:g("pos")};
+  const f = {name:g("name"), city:g("city"), uf:normUF(g("uf")), bairro:g("bairro"), cep:cepImport(map.cep ? row[map.cep] : ""), lat:g("lat"), lng:g("lng"), dwell:g("dwell"), pos:g("pos"), driver:g("driver")};
   if (!f.lat && !f.lng && map.coord){
     const m = g("coord").match(COORD_RE);
     if (m){ f.lat = m[1]; f.lng = m[2]; }
@@ -1011,12 +1014,12 @@ $("fileIn").addEventListener("change", async e => {
 
 $("tplBtn").addEventListener("click", () => {
   const ws = XLSX.utils.aoa_to_sheet([
-    ["Parada", "Cidade", "Estado", "Bairro", "CEP", "Latitude", "Longitude", "Tempo no local (min)", "Posição fixa", "Link do Google Maps"],
-    ["Cliente A (exemplo)", "Campinas", "SP", "Cambuí", "", "", "", 30, 1, ""],
-    ["Cliente B (exemplo)", "Jundiaí", "SP", "", "13201-000", "", "", "", "", ""],
-    ["Cliente C (exemplo)", "Sorocaba", "SP", "", "", -23.5015, -47.4526, "", "", ""]
+    ["Parada", "Cidade", "Estado", "Bairro", "CEP", "Latitude", "Longitude", "Tempo no local (min)", "Posição fixa", "Link do Google Maps", "Motorista"],
+    ["Cliente A (exemplo)", "Campinas", "SP", "Cambuí", "", "", "", 30, 1, "", "João"],
+    ["Cliente B (exemplo)", "Jundiaí", "SP", "", "13201-000", "", "", "", "", "", "João"],
+    ["Cliente C (exemplo)", "Sorocaba", "SP", "", "", -23.5015, -47.4526, "", "", "", "Maria"]
   ]);
-  ws["!cols"] = [{wch:24}, {wch:18}, {wch:8}, {wch:16}, {wch:12}, {wch:11}, {wch:11}, {wch:20}, {wch:13}, {wch:30}];
+  ws["!cols"] = [{wch:24}, {wch:18}, {wch:8}, {wch:16}, {wch:12}, {wch:11}, {wch:11}, {wch:20}, {wch:13}, {wch:30}, {wch:20}];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Paradas");
   XLSX.writeFile(wb, "modelo_paradas.xlsx");
@@ -1042,7 +1045,7 @@ function cleanStop(s){
   const uf = String(s.uf || "").toUpperCase();
   const dw = nn(s.dwell);
   return {id:0, name:str(s.name, 80), city:str(s.city, 80), uf:UF_NOMES[uf] ? uf : "", bairro:str(s.bairro, 80), cep:cleanCep(str(s.cep, 12)).slice(0, 8),
-    lat:ok ? lat : null, lng:ok ? lng : null, pick:cleanPick(s.pick), dwell:(dw != null && dw >= 0) ? dw : null,
+    lat:ok ? lat : null, lng:ok ? lng : null, pick:cleanPick(s.pick), dwell:(dw != null && dw >= 0) ? dw : null, driver:str(s.driver, 80).trim(),
     pos:(s.pos !== null && s.pos !== "" && Number.isInteger(Number(s.pos)) && Number(s.pos) >= 1) ? Number(s.pos) : null};
 }
 function applyState(s){
@@ -1594,6 +1597,7 @@ function exportXlsx(){
     const o = {
       "Ordem": row.kind === "origin" ? 0 : row.n,
       "Parada": row.title,
+      "Motorista": row.kind === "stop" ? (s.driver || "") : "",
       "Cidade": row.kind === "stop" ? (s.city || "") : "",
       "UF": row.kind === "stop" ? (s.uf || "") : "",
       "Bairro": row.kind === "stop" ? (s.bairro || "") : "",

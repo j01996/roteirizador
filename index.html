@@ -54,6 +54,10 @@ summary{cursor:pointer;color:var(--accent);font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:14px;padding:2px 4px 2px 10px;background:var(--bg);font-size:13px}
 .chip button{border:0;background:none;padding:0 6px;font-size:16px;line-height:1.2}
+.check{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin:10px 0 0}
+.check input{margin:0}
+input[type=file]{width:100%;font:inherit;font-size:13px}
+#importInfo{white-space:pre-line}
 .empty{padding:10px;color:var(--muted);font-size:13px}
 .count{color:var(--muted);font-size:12px}
 .foot{padding:12px 16px;border-top:1px solid var(--line)}
@@ -161,6 +165,16 @@ td.r,th.r{text-align:right;white-space:nowrap}
           </div>
           <div id="formErr" role="alert"></div>
         </form>
+
+        <details>
+          <summary>Importar planilha (Excel ou CSV)</summary>
+          <label for="fileIn">Arquivo com uma parada por linha</label>
+          <input type="file" id="fileIn" accept=".xlsx,.xls,.csv,.txt">
+          <label class="check" for="replaceStops"><input type="checkbox" id="replaceStops"> Substituir as paradas atuais</label>
+          <div class="row" style="margin-top:8px"><button type="button" id="tplBtn">Baixar modelo da planilha</button></div>
+          <p class="hint">As colunas são reconhecidas pelo título: Parada (ou Nome, Cliente), Cidade, Estado (ou UF), Bairro, CEP, Latitude e Longitude (ou Coordenadas), Tempo no local, Posição fixa e Link do Google Maps. Em cada linha basta ter Cidade e Estado, um CEP ou as coordenadas. Bairro, CEP e coordenadas são opcionais.</p>
+          <div id="importInfo" class="hint" role="status"></div>
+        </details>
 
         <details>
           <summary>Colar várias paradas de uma vez</summary>
@@ -866,6 +880,146 @@ $("pasteAdd").addEventListener("click", () => {
   renderStops();
   formError(bad.length ? "Não foram adicionadas: " + bad.join(", ") + ". Confira o formato." : "");
   if (added){ $("paste").value = ""; status(added + (added === 1 ? " parada adicionada." : " paradas adicionadas.")); }
+});
+
+/* ---------- importar planilha ---------- */
+const FIELD_SYNS = [
+  ["lat", ["latitude", "lat"]],
+  ["lng", ["longitude", "lng", "lon", "long"]],
+  ["coord", ["coordenadas geograficas", "coordenadas", "coordenada", "gps"]],
+  ["cep", ["cep", "codigo postal"]],
+  ["bairro", ["bairro", "distrito"]],
+  ["city", ["cidade", "municipio", "localidade"]],
+  ["uf", ["estado", "uf"]],
+  ["pos", ["posicao fixa", "posicao", "sequencia", "ordem"]],
+  ["dwell", ["tempo no local", "tempo", "minutos", "duracao"]],
+  ["link", ["link do google maps", "google maps", "link", "maps"]],
+  ["name", ["nome da parada", "parada", "nome", "cliente", "razao social", "identificacao", "destino", "descricao"]]
+];
+const COORD_RE = /^\s*(-?\d{1,3}(?:[.,]\d+)?)\s*(?:;|,|\s)\s*(-?\d{1,3}(?:[.,]\d+)?)\s*$/;
+
+function mapColumns(headers){
+  const nh = headers.map(h => norm(h));
+  const used = new Set(), map = {};
+  FIELD_SYNS.forEach(entry => {
+    const field = entry[0], syns = entry[1];
+    let idx = -1;
+    for (const s of syns){
+      idx = nh.findIndex((h, i) => !used.has(i) && h === s);
+      if (idx >= 0) break;
+    }
+    if (idx < 0){
+      for (const s of syns){
+        idx = nh.findIndex((h, i) => !used.has(i) && (" " + h.replace(/[^a-z0-9]+/g, " ") + " ").indexOf(" " + s + " ") >= 0);
+        if (idx >= 0) break;
+      }
+    }
+    if (idx >= 0){ used.add(idx); map[field] = headers[idx]; }
+  });
+  return map;
+}
+function cellStr(v){ return v == null ? "" : (typeof v === "number" ? String(v) : String(v).trim()); }
+function normUF(v){
+  const s = cellStr(v);
+  if (!s) return "";
+  const u = s.toUpperCase();
+  if (UF_NOMES[u]) return u;
+  return UF_BY_NAME[norm(s)] || s;
+}
+function cepImport(v){
+  let d = cleanCep(cellStr(v));
+  if (d.length === 7) d = "0" + d;
+  return d;
+}
+function rowToFields(row, map){
+  const g = k => map[k] ? cellStr(row[map[k]]) : "";
+  const f = {name:g("name"), city:g("city"), uf:normUF(g("uf")), bairro:g("bairro"), cep:cepImport(map.cep ? row[map.cep] : ""), lat:g("lat"), lng:g("lng"), dwell:g("dwell"), pos:g("pos")};
+  if (!f.lat && !f.lng && map.coord){
+    const m = g("coord").match(COORD_RE);
+    if (m){ f.lat = m[1]; f.lng = m[2]; }
+  }
+  return {f, link:g("link")};
+}
+
+$("fileIn").addEventListener("change", async e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const info = $("importInfo");
+  info.textContent = "Lendo a planilha…";
+  try {
+    const buf = await file.arrayBuffer();
+    let wb;
+    if (/\.(csv|txt)$/i.test(file.name)){
+      let text;
+      try { text = new TextDecoder("utf-8", {fatal:true}).decode(buf); } catch(err){ text = new TextDecoder("windows-1252").decode(buf); }
+      wb = XLSX.read(text, {type:"string"});
+    } else wb = XLSX.read(buf, {type:"array"});
+
+    let rows = null, map = null, used = "", firstHeaders = null;
+    for (const name of wb.SheetNames){
+      const r = XLSX.utils.sheet_to_json(wb.Sheets[name], {defval:""});
+      if (!r.length) continue;
+      const hs = Object.keys(r[0]);
+      if (!firstHeaders) firstHeaders = hs;
+      const m = mapColumns(hs);
+      if ((m.city && m.uf) || m.cep || (m.lat && m.lng) || m.coord || m.link){ rows = r; map = m; used = name; break; }
+    }
+    if (!rows){
+      info.textContent = firstHeaders
+        ? "Não encontrei colunas reconhecidas. Títulos lidos: " + firstHeaders.slice(0, 12).join(", ") + ". Use títulos como Parada, Cidade, Estado, CEP, Latitude e Longitude, ou baixe o modelo."
+        : "A planilha está vazia.";
+      return;
+    }
+
+    const novas = [], erros = [];
+    let capped = false;
+    const room = 300 - ($("replaceStops").checked ? 0 : stops.length);
+    rows.forEach((row, i) => {
+      if (Object.keys(row).every(k => cellStr(row[k]) === "")) return;
+      if (novas.length >= room){ capped = true; return; }
+      const fl = rowToFields(row, map);
+      let pick = null;
+      if (fl.link){
+        const m = parseMapsLink(fl.link);
+        if (!m){ erros.push("Linha " + (i + 2) + ": link do Google Maps não reconhecido."); return; }
+        if (m.short){ erros.push("Linha " + (i + 2) + ": link curto do Google Maps. Cole o endereço completo."); return; }
+        pick = {lat:m.lat, lng:m.lng, tier:m.approx ? "district" : "exact", label:linkLabel(m)};
+        if (!fl.f.name && m.name) fl.f.name = m.name;
+      }
+      const r = makeStop(fl.f, pick);
+      if (r.error) erros.push("Linha " + (i + 2) + ": " + r.error); else novas.push(r.stop);
+    });
+
+    if ($("replaceStops").checked) stops = [];
+    stops = stops.concat(novas);
+    renderStops();
+    const lines = [novas.length + (novas.length === 1 ? " parada importada" : " paradas importadas") + (wb.SheetNames.length > 1 ? " da aba “" + used + "”" : "") + "."];
+    if (capped) lines.push("O limite é de 300 paradas. As linhas excedentes foram ignoradas.");
+    if (erros.length){
+      lines.push(erros.length + (erros.length === 1 ? " linha não foi importada:" : " linhas não foram importadas:"));
+      erros.slice(0, 8).forEach(m => lines.push(m));
+      if (erros.length > 8) lines.push("… e mais " + (erros.length - 8) + ".");
+    }
+    info.textContent = lines.join("\n");
+    formError(positionsMessage());
+  } catch(err){
+    info.textContent = "Não foi possível ler o arquivo. Use .xlsx, .xls ou .csv.";
+  } finally {
+    e.target.value = "";
+  }
+});
+
+$("tplBtn").addEventListener("click", () => {
+  const ws = XLSX.utils.aoa_to_sheet([
+    ["Parada", "Cidade", "Estado", "Bairro", "CEP", "Latitude", "Longitude", "Tempo no local (min)", "Posição fixa", "Link do Google Maps"],
+    ["Cliente A (exemplo)", "Campinas", "SP", "Cambuí", "", "", "", 30, 1, ""],
+    ["Cliente B (exemplo)", "Jundiaí", "SP", "", "13201-000", "", "", "", "", ""],
+    ["Cliente C (exemplo)", "Sorocaba", "SP", "", "", -23.5015, -47.4526, "", "", ""]
+  ]);
+  ws["!cols"] = [{wch:24}, {wch:18}, {wch:8}, {wch:16}, {wch:12}, {wch:11}, {wch:11}, {wch:20}, {wch:13}, {wch:30}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Paradas");
+  XLSX.writeFile(wb, "modelo_paradas.xlsx");
 });
 
 /* ---------- estado salvo e link compartilhável ---------- */

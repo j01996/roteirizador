@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minuta Azul Cargo + Identificação de Caixa</title>
+<style>
+  :root{--navy:#0B2545;--blue:#006ABB;--red:#C8102E;--lav:#E3E7F3;--bg:#eef1f6;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:#111}
+  .app{display:grid;grid-template-columns:380px 1fr;height:100vh}
+  /* ---------- painel ---------- */
+  .panel{background:#fff;border-right:1px solid #d5dbe6;overflow:auto;padding:18px 18px 40px}
+  .panel h1{font-size:17px;margin:0 0 2px;color:var(--navy)}
+  .panel .sub{font-size:12px;color:#667;margin-bottom:14px}
+  .drop{border:2px dashed #9fb6d4;border-radius:10px;padding:18px;text-align:center;cursor:pointer;background:#f6f9fd;transition:.15s}
+  .drop:hover,.drop.over{border-color:var(--blue);background:#eaf3fc}
+  .drop b{color:var(--blue)}
+  .drop small{display:block;color:#778;margin-top:4px;font-size:11px}
+  .status{font-size:12px;margin:10px 0 4px;padding:8px 10px;border-radius:6px;display:none}
+  .status.ok{display:block;background:#e8f6ec;color:#17643a}
+  .status.err{display:block;background:#fdecee;color:#9b1c2c}
+  fieldset{border:1px solid #e0e5ee;border-radius:8px;margin:14px 0 0;padding:10px 12px 12px}
+  legend{font-size:11px;font-weight:bold;color:var(--blue);text-transform:uppercase;letter-spacing:.04em;padding:0 4px}
+  label{display:block;font-size:11px;color:#556;margin-top:7px}
+  input[type=text],select,textarea{width:100%;font:13px Arial;padding:5px 7px;border:1px solid #cbd3e0;border-radius:5px;margin-top:2px}
+  textarea{resize:vertical}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .chk{display:flex;align-items:center;gap:6px;font-size:12px;color:#223;margin-top:6px}
+  .chk input{margin:0}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  button{font:bold 13px Arial;border:0;border-radius:6px;padding:9px 12px;cursor:pointer;background:var(--blue);color:#fff}
+  button.sec{background:#e7ecf4;color:var(--navy)}
+  button:hover{filter:brightness(1.08)}
+  .info{font-size:11px;color:#556;background:#f4f6fa;border-radius:6px;padding:8px;margin-top:8px;line-height:1.4}
+  /* ---------- área de visualização ---------- */
+  .view{overflow:auto;padding:18px 24px 60px}
+  .tabs{display:flex;gap:6px;margin-bottom:14px;position:sticky;top:0;z-index:2}
+  .tab{background:#fff;color:var(--navy);border:1px solid #cfd7e4}
+  .tab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .sheet{width:210mm;min-height:297mm;background:#fff;margin:0 auto 24px;box-shadow:0 2px 14px rgba(0,0,0,.12);padding:12mm 10mm;position:relative}
+  .sheet.hide{display:none}
+
+  /* ================= MINUTA (Azul) ================= */
+  .mn{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:7.6pt}
+  .mn table{border-collapse:collapse;width:100%;table-layout:fixed}
+  .mn td{border:1px solid #000;padding:2px 3px;vertical-align:middle;overflow:hidden;white-space:nowrap}
+  .mn .nb td,.mn td.nb{border:0}
+  .mn .head td{height:22mm}
+  .mn .logo{text-align:center}
+  .mn .logo img{height:16mm}
+  .mn .title{font-size:17pt;text-align:center;line-height:1.15;white-space:normal}
+  .mn .atencao{text-align:center;font-size:7.4pt;padding:5px 0}
+  .mn .opts{border:1px solid #000;border-top:0;padding:7px 10px 4px}
+  .mn .optline{display:flex;align-items:center;margin:5px 0;font-size:7.2pt}
+  .mn .optlabel{width:28mm;font-weight:bold}
+  .mn .opt{display:flex;align-items:center;margin-right:7mm}
+  .mn .box{display:inline-block;width:4mm;height:4mm;border:1px solid #000;margin-right:1.5mm;text-align:center;font-size:6.5pt;line-height:4mm}
+  .mn .opt.big{font-size:8.3pt}
+  .mn .ac{margin-left:auto;margin-right:20mm;font-size:9pt}
+  .mn .sec td.h{font-weight:bold;font-size:7.2pt;border-bottom:1px solid #000}
+  .mn .data td{height:4.3mm;font-size:7.2pt}
+  .mn .vols td{text-align:center;font-weight:bold;font-size:7.2pt}
+  .mn .vols .bodyrow td{height:15mm}
+  .mn .seg td{height:5.5mm;font-weight:bold;font-size:7.6pt}
+  .mn .decl{border:1px solid #000;border-top:0;padding:6px 4px 4px;font-size:5.6pt;text-align:justify;line-height:1.3;height:31mm;position:relative}
+  .mn .sign{position:absolute;left:4px;right:4px;bottom:6mm;display:flex;font-size:6.6pt}
+  .mn .footer{border:1px solid #000;border-top:0;padding:8px 4px;font-size:7.4pt;height:24mm}
+  .mn .footer .l{display:flex;justify-content:space-between;margin-bottom:9px}
+  .mn .footer small{font-size:6.6pt}
+
+  /* ================= IDENTIFICAÇÃO ================= */
+  .id{font-family:Arial,Helvetica,sans-serif;color:#111;font-size:8pt;padding:2mm 4mm}
+  .id .hdr{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--navy);margin-bottom:8mm}
+  .id .hdr .l{background:var(--navy);color:#fff;padding:3.5mm 3mm}
+  .id .hdr .l .dna{font-size:16pt;font-weight:bold}
+  .id .hdr .l .sa{font-size:11pt;font-weight:bold;color:#7FC4FD}
+  .id .hdr .l .ga{font-size:6.5pt;font-weight:bold;color:#D0E2F5;margin-top:2mm}
+  .id .hdr .r{background:var(--blue);color:#fff;text-align:right;padding:4mm 3mm}
+  .id .hdr .r .t{font-size:10pt;font-weight:bold}
+  .id .hdr .r .s{font-size:6.5pt;color:#D0E2F5;margin-top:2mm}
+  .id table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:8mm}
+  .id td{border:1px solid #9db3cf;padding:0 2mm;height:10.5mm;font-size:7.4pt}
+  .id th{text-align:left;color:#fff;font-size:8.3pt;padding:2mm;border:1px solid var(--blue)}
+  .id .t1 th{background:var(--blue)}
+  .id .t2 th{background:var(--navy);border-color:var(--navy)}
+  .id .lb{color:var(--blue);font-weight:bold}
+  .id .exempt{border:1.5px solid var(--red);background:#FFF5F5;text-align:center;padding:3mm;margin-bottom:8mm}
+  .id .exempt .a{font-size:7pt;font-weight:bold;color:var(--navy)}
+  .id .exempt .b{font-size:18pt;font-weight:bold;color:var(--red);margin:1mm 0}
+  .id .exempt .c{font-size:7pt;font-weight:bold;color:var(--navy)}
+  .id .warn{border:1px solid var(--blue);background:var(--lav);text-align:center;padding:2.5mm}
+  .id .warn .a{font-size:9pt;font-weight:bold;color:var(--navy)}
+  .id .warn .b{font-size:6.3pt;color:var(--blue);margin-top:1mm}
+
+  @page{size:A4;margin:0}
+  @media print{
+    body{background:#fff}
+    .app{display:block;height:auto}
+    .panel,.tabs{display:none}
+    .view{padding:0;overflow:visible}
+    .sheet{box-shadow:none;margin:0;page-break-after:always;break-after:page}
+    .sheet.noprint{display:none!important}
+    .sheet.hide{display:none}
+    .sheet.forceprint{display:block!important}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ===== PAINEL ===== -->
+  <aside class="panel">
+    <h1>Minuta Azul + Identificação de Caixa</h1>
+    <div class="sub">Suba o XML da NF-e e os dois documentos são preenchidos.</div>
+
+    <div class="drop" id="drop">
+      <b>Clique ou arraste o XML da NF-e aqui</b>
+      <small>Arquivo .xml (nfeProc ou NFe)</small>
+      <input type="file" id="file" accept=".xml,text/xml" hidden>
+    </div>
+    <div class="status" id="status"></div>
+
+    <fieldset>
+      <legend>Serviço / Frete</legend>
+      <label>Serviço</label>
+      <select id="servico">
+        <option value="10">Azul Cargo 10</option>
+        <option value="2h" selected>Azul Cargo 2 Horas</option>
+        <option value="amanha">Azul Cargo Amanhã</option>
+        <option value="conv">Convencional (Standard)</option>
+      </select>
+      <div class="row">
+        <div><label>Pagamento do frete</label>
+          <select id="pagto"><option value="origem" selected>Pago na Origem</option><option value="destino">A pagar no destino</option></select></div>
+        <div><label>Entrega</label>
+          <select id="entrega"><option value="retira" selected>Retira Aeroporto</option><option value="dom">Entrega Domiciliar</option></select></div>
+      </div>
+      <label>A/C (quem retira)</label>
+      <input type="text" id="ac">
+    </fieldset>
+
+    <fieldset>
+      <legend>Destinatário (vem da NF)</legend>
+      <label>Nome</label><input type="text" id="d_nome">
+      <div class="row">
+        <div><label>CNPJ/CPF</label><input type="text" id="d_doc"></div>
+        <div><label>Insc. Estadual</label><input type="text" id="d_ie"></div>
+      </div>
+      <div class="row" style="grid-template-columns:2fr 1fr">
+        <div><label>Endereço</label><input type="text" id="d_end"></div>
+        <div><label>Nº</label><input type="text" id="d_nro"></div>
+      </div>
+      <div class="row">
+        <div><label>Apto/Casa</label><input type="text" id="d_compl"></div>
+        <div><label>Bairro</label><input type="text" id="d_bairro"></div>
+      </div>
+      <div class="row">
+        <div><label>Fone</label><input type="text" id="d_fone"></div>
+        <div><label>Cidade</label><input type="text" id="d_cidade"></div>
+      </div>
+      <div class="row">
+        <div><label>UF</label><input type="text" id="d_uf"></div>
+        <div><label>CEP</label><input type="text" id="d_cep"></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Volumes / Seguro</legend>
+      <div class="row3">
+        <div><label>Qtde vols.</label><input type="text" id="v_qtd"></div>
+        <div><label>Peso</label><input type="text" id="v_peso"></div>
+        <div><label>Dimensões</label><input type="text" id="v_dim"></div>
+      </div>
+      <label>Tipo de embalagem</label><input type="text" id="v_emb">
+      <label>Descrição do conteúdo</label><input type="text" id="v_desc">
+      <label>Nº da NF-e</label><input type="text" id="nf">
+      <label>Seguro</label>
+      <select id="seguro">
+        <option value="valor">Valor declarado para seguro</option>
+        <option value="proprio" selected>Próprio (apólice)</option>
+        <option value="sem">Sem valor declarado</option>
+      </select>
+      <div class="row">
+        <div><label>Valor declarado R$</label><input type="text" id="valor"></div>
+        <div><label>Apólice / Seguradora</label><input type="text" id="apolice"></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Assinatura (opcional)</legend>
+      <div class="row">
+        <div><label>Local</label><input type="text" id="local"></div>
+        <div><label>Data</label><input type="text" id="data"></div>
+      </div>
+      <label>Nome</label><input type="text" id="assnome">
+    </fieldset>
+
+    <fieldset>
+      <legend>Remetente (vem da NF)</legend>
+      <label>Nome</label><input type="text" id="r_nome">
+      <div class="row">
+        <div><label>CNPJ/CPF</label><input type="text" id="r_doc"></div>
+        <div><label>Insc. Estadual</label><input type="text" id="r_ie"></div>
+      </div>
+      <div class="row" style="grid-template-columns:2fr 1fr">
+        <div><label>Endereço</label><input type="text" id="r_end"></div>
+        <div><label>Nº</label><input type="text" id="r_nro"></div>
+      </div>
+      <div class="row">
+        <div><label>Apto/Casa</label><input type="text" id="r_compl"></div>
+        <div><label>Bairro</label><input type="text" id="r_bairro"></div>
+      </div>
+      <div class="row">
+        <div><label>Fone</label><input type="text" id="r_fone"></div>
+        <div><label>Cidade</label><input type="text" id="r_cidade"></div>
+      </div>
+      <div class="row">
+        <div><label>UF</label><input type="text" id="r_uf"></div>
+        <div><label>CEP</label><input type="text" id="r_cep"></div>
+      </div>
+    </fieldset>
+
+    <div class="info" id="nfinfo" style="display:none"></div>
+
+    <div class="btns">
+      <button id="pMin">Imprimir Minuta</button>
+      <button id="pId">Imprimir Identificação</button>
+      <button class="sec" id="pAll">Imprimir os dois</button>
+      <button id="clear" style="background:#C8102E">Limpar dados</button>
+    </div>
+  </aside>
+
+  <!-- ===== VISUALIZAÇÃO ===== -->
+  <main class="view">
+    <div class="tabs">
+      <button class="tab on" data-t="sMin">Minuta de Despacho</button>
+      <button class="tab" data-t="sId">Identificação de Caixa</button>
+      <button class="tab" data-t="both">Ver os dois</button>
+    </div>
+
+    <!-- ============ MINUTA ============ -->
+    <section class="sheet" id="sMin"><div class="mn">
+      <table class="head">
+        <colgroup><col style="width:22%"><col style="width:42%"><col style="width:36%"></colgroup>
+        <tr><td class="logo"><img src="data:image/png;base64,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" alt="Azul Cargo"></td><td class="title">Minuta de Despacho<br>de Carga</td><td></td></tr>
+      </table>
+      <div class="atencao" style="border:1px solid #000;border-top:0"><b>ATENÇÃO:</b> Consulte-nos sobre nossos serviços de transporte de cargas em geral<b>: www.azulcargo.com.br</b></div>
+      <div class="opts">
+        <div class="optline"><span class="optlabel" style="width:10mm">Serviço:</span>
+          <span class="opt" style="margin-left:3mm"><span class="box" data-k="servico" data-v="10"></span>Azul Cargo 10</span>
+          <span class="opt"><span class="box" data-k="servico" data-v="2h"></span>Azul Cargo 2 Horas</span>
+          <span class="opt big"><span class="box" data-k="servico" data-v="amanha"></span>Azul Cargo Amanhã</span>
+          <span class="opt big" style="margin-right:0"><span class="box" data-k="servico" data-v="conv"></span>Convencional (Standard)</span>
+        </div>
+        <div class="optline"><span class="optlabel">Pagamento do Frete:</span>
+          <span class="opt"><span class="box" data-k="pagto" data-v="origem"></span>Pago na Origem</span>
+          <span class="opt"><span class="box" data-k="pagto" data-v="destino"></span>A pagar no destino</span>
+          <span class="opt"><span class="box"></span></span>
+        </div>
+        <div class="optline"><span class="optlabel"></span>
+          <span class="opt"><span class="box" data-k="entrega" data-v="retira"></span>Retira Aeroporto</span>
+          <span class="opt big"><span class="box" data-k="entrega" data-v="dom"></span>Entrega Domiciliar</span>
+        </div>
+        <div class="optline" style="margin:0"><span class="ac">A/C: <span data-f="ac"></span></span></div>
+      </div>
+
+      <table class="sec data">
+        <colgroup><col style="width:16.5%"><col style="width:21.5%"><col style="width:10%"><col style="width:9%"><col style="width:13%"><col style="width:16%"><col style="width:14%"></colgroup>
+        <tr><td class="h" colspan="3">REMETENTE</td><td class="h" colspan="4">DESTINATARIO</td></tr>
+        <tr><td colspan="3">NOME: <span data-f="r_nome"></span></td><td colspan="4">NOME: <span data-f="d_nome"></span></td></tr>
+        <tr><td colspan="3">CNPJ/CPF: <span data-f="r_doc"></span></td><td colspan="4">CNPJ/CPF: <span data-f="d_doc"></span></td></tr>
+        <tr><td colspan="3">INSC. EST.: <span data-f="r_ie"></span></td><td colspan="4">INSC. EST.: <span data-f="d_ie"></span></td></tr>
+        <tr><td colspan="2">AV / RUA.: <span data-f="r_end"></span></td><td>Nº <span data-f="r_nro"></span></td><td colspan="3">End: <span data-f="d_end"></span></td><td>Nº <span data-f="d_nro"></span></td></tr>
+        <tr><td>APTO/CASA: <span data-f="r_compl"></span></td><td colspan="2">BAIRRO: <span data-f="r_bairro"></span></td><td colspan="2">APTO/CASA: <span data-f="d_compl"></span></td><td colspan="2">Bairro: <span data-f="d_bairro"></span></td></tr>
+        <tr><td>FONE: <span data-f="r_fone"></span></td><td colspan="2">Cidade: <span data-f="r_cidade"></span></td><td colspan="2">FONE: <span data-f="d_fone"></span></td><td colspan="2">Cidade: <span data-f="d_cidade"></span></td></tr>
+        <tr><td>ESTADO: <span data-f="r_uf"></span></td><td colspan="2">CEP: <span data-f="r_cep"></span></td><td colspan="2">ESTADO: <span data-f="d_uf"></span></td><td colspan="2">CEP: <span data-f="d_cep"></span></td></tr>
+      </table>
+
+      <table class="vols">
+        <colgroup><col style="width:11%"><col style="width:12%"><col style="width:25%"><col style="width:16%"><col style="width:36%"></colgroup>
+        <tr><td>QTDE. VOLS.</td><td>PESO</td><td>DIMENSÕES</td><td>TIPO DE EMBALAGEM</td><td>Descrição do Conteúdo</td></tr>
+        <tr class="bodyrow"><td data-f="v_qtd"></td><td data-f="v_peso"></td><td data-f="v_dim"></td><td data-f="v_emb"></td><td data-f="v_desc"></td></tr>
+      </table>
+
+      <table class="seg">
+        <colgroup><col style="width:11%"><col style="width:4%"><col style="width:49%"><col style="width:12%"><col style="width:24%"></colgroup>
+        <tr><td rowspan="3" style="text-align:center;font-size:9pt">SEGURO</td>
+            <td class="segbox" data-s="valor" style="text-align:center"></td>
+            <td style="border-left:0">Valor declarado para seguro:&nbsp; R$ <span data-f="valor"></span></td>
+            <td rowspan="3" style="text-align:center;font-size:7pt">Notas Fiscais</td>
+            <td rowspan="3" style="text-align:center;font-size:8pt">NF-e: <span data-f="nf"></span></td></tr>
+        <tr><td class="segbox" data-s="proprio" style="text-align:center"></td>
+            <td style="border-left:0">Próprio: <span style="font-weight:normal" data-f="apoliceTxt"></span></td></tr>
+        <tr><td class="segbox" data-s="sem" style="text-align:center"></td>
+            <td style="border-left:0">Sem valor declarado</td></tr>
+      </table>
+
+      <div class="decl">Autorizo(amos) a emissão do conhecimento aéreo e o transporte do(os) volume(s)conforme especificações acima,responsabilizado-me por eventuais atrasos ou prejuizos decorrentes de informações incorretas ou incompletas nesta minuta.Declaro(amos) que o(s) volume(s) foi(foram) e é(são) submetido(s) a controles de segurança apropriados até o momento da entrega(s) à Azul Linhas Aéreas Brasileiras S.A., e garanto(imos)que o(s) volume(s) não contém(êm) nenhum artigo proibido e/ou perigoso à segurança do transporte aéreo.Declaro(amos) que o(s) volume(s) foi devidamente conferido e inspecionado,e  asseguro(amos) que tal(is) conteúdo(s) esta(ão)de acordo com a descrição contida no Conhecimento Aéreo de Carga(ou AWB).Declaro(amos) que o(s) volume(s), até o momento da entrega à Azul Linhas Aéreas Brasileiras S.A.,foi(foram) manuseado(s) por pessoas devidamente autorizadas e treinadas para identificar artigos proibidos e/ou perigosos para o transporte aéreo.Declaro(amos) que quaisquer irregularidade identificadas no(s) volume(s) serão imediatamente comunicadas a Azul  Linhas Aéreas Brasileiras S.A..
+        <div class="sign">
+          <span style="width:30mm;padding-left:20mm;box-sizing:content-box">Local: <span data-f="local"></span></span>
+          <span style="width:30mm;margin-left:6mm">Data: <span data-f="data"></span></span>
+          <span style="flex:1">Nome: <span data-f="assnome"></span></span>
+          <span>Ass: ______________________________________</span>
+        </div>
+      </div>
+
+      <div class="footer">
+        <div class="l"><span>Recebido pela Azul Cargo em ________________________________________</span><span style="width:48%"><b>Para uso da Azul Cargo</b></span></div>
+        <div class="l"><small>&nbsp;&nbsp;&nbsp;&nbsp;Assinatura ______________________________________________________</small><small style="width:48%">Conhecimeto Nº ______________________ Loja _____________</small></div>
+      </div>
+    </div></section>
+
+    <!-- ============ IDENTIFICAÇÃO ============ -->
+    <section class="sheet hide" id="sId"><div class="id">
+      <div class="hdr">
+        <div class="l"><span class="dna">DNA</span> <span class="sa">SOUTH AMERICA</span><div class="ga">GENÉTICA ANIMAL</div></div>
+        <div class="r"><div class="t">IDENTIFICAÇÃO DE CARGA</div><div class="s">ETIQUETA DE TRANSPORTE AÉREO</div></div>
+      </div>
+
+      <table class="t1">
+        <colgroup><col style="width:33%"><col style="width:25%"><col style="width:21%"><col style="width:21%"></colgroup>
+        <tr><th colspan="4">1. DADOS DO REMETENTE (SHIPPER)</th></tr>
+        <tr><td colspan="4"><span class="lb">NOME / RAZÃO SOCIAL:</span> <span data-f="r_nome"></span></td></tr>
+        <tr><td colspan="2"><span class="lb">CNPJ / CPF:</span> <span data-f="r_doc"></span></td><td colspan="2"><span class="lb">INSC. ESTADUAL:</span> <span data-f="r_ie"></span></td></tr>
+        <tr><td colspan="3"><span class="lb">AV. / RUA:</span> <span data-f="r_end"></span></td><td><span class="lb">Nº:</span> <span data-f="r_nro"></span></td></tr>
+        <tr><td><span class="lb">APTO / CASA / COMPL.:</span> <span data-f="r_compl"></span></td><td colspan="3"><span class="lb">BAIRRO:</span> <span data-f="r_bairro"></span></td></tr>
+        <tr><td><span class="lb">TELEFONE:</span> <span data-f="r_fone"></span></td><td><span class="lb">CIDADE:</span> <span data-f="r_cidade"></span></td><td><span class="lb">ESTADO (UF):</span> <span data-f="r_uf"></span></td><td><span class="lb">CEP:</span> <span data-f="r_cep"></span></td></tr>
+      </table>
+
+      <div class="exempt">
+        <div class="a">DECLARAÇÃO OBRIGATÓRIA DE TRANSPORTE AÉREO &nbsp;•&nbsp; IATA DGR</div>
+        <div class="b">“EXEMPT ANIMAL SPECIMEN”</div>
+        <div class="c">ESPÉCIME ANIMAL ISENTO &nbsp;—&nbsp; MATERIAL BIOLÓGICO PARA MELHORAMENTO GENÉTICO</div>
+      </div>
+
+      <table class="t2">
+        <colgroup><col style="width:33%"><col style="width:28%"><col style="width:17%"><col style="width:22%"></colgroup>
+        <tr><th colspan="4">2. DADOS DO DESTINATÁRIO (CONSIGNEE)</th></tr>
+        <tr><td colspan="4"><span class="lb">NOME / RAZÃO SOCIAL:</span> <span data-f="d_nome"></span></td></tr>
+        <tr><td colspan="2"><span class="lb">CNPJ / CPF:</span> <span data-f="d_doc"></span></td><td colspan="2"><span class="lb">INSC. ESTADUAL:</span> <span data-f="d_ie"></span></td></tr>
+        <tr><td colspan="3"><span class="lb">ENDEREÇO (AV. / RUA / FAZENDA):</span> <span data-f="d_end"></span></td><td><span class="lb">Nº (ou S/N):</span> <span data-f="d_nro"></span></td></tr>
+        <tr><td><span class="lb">APTO / CASA / COMPL.:</span> <span data-f="d_compl"></span></td><td colspan="3"><span class="lb">BAIRRO / ZONA:</span> <span data-f="d_bairro"></span></td></tr>
+        <tr><td><span class="lb">TELEFONE:</span> <span data-f="d_fone"></span></td><td><span class="lb">CIDADE:</span> <span data-f="d_cidade"></span></td><td><span class="lb">ESTADO (UF):</span> <span data-f="d_uf"></span></td><td><span class="lb">CEP:</span> <span data-f="d_cep"></span></td></tr>
+      </table>
+
+      <div class="warn">
+        <div class="a">ATENÇÃO: IMPRIMIR E COLAR EM TODOS OS LADOS DA CAIXA</div>
+        <div class="b">Manter em local visível e protegido contra umidade &nbsp;•&nbsp; DNA South America Genética Animal</div>
+      </div>
+    </div></section>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const SEL_DEFAULT = { servico:'2h', pagto:'origem', entrega:'retira', seguro:'proprio' };
+
+/* ---------- utilidades ---------- */
+const fmtCPF = s => s.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/,'$1.$2.$3-$4');
+const fmtCNPJ = s => s.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5');
+const fmtCEP = s => (s||'').replace(/^(\d{2})(\d{3})(\d{3})$/,'$1.$2-$3');
+const fmtNF = n => { n = String(parseInt(n,10)||''); if(!n) return ''; n = n.padStart(6,'0'); return n.replace(/\B(?=(\d{3})+(?!\d))/g,'.'); };
+const fmtFone = f => { f=(f||'').replace(/\D/g,''); if(f.length===8) return f.slice(0,4)+'-'+f.slice(4); if(f.length===9) return f.slice(0,5)+'-'+f.slice(5);
+  if(f.length===10) return f.slice(0,2)+' '+f.slice(2,6)+'-'+f.slice(6); if(f.length===11) return f.slice(0,2)+' '+f.slice(2,7)+'-'+f.slice(7); return f; };
+const brl = v => isNaN(v)?'':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const cap = s => (s||'').toLowerCase().replace(/(^|\s)\S/g, m=>m.toUpperCase());
+
+function g(node, tag){ if(!node) return null; const r = node.getElementsByTagNameNS('*',tag); return r.length? r[0] : (node.getElementsByTagName(tag)[0]||null); }
+function t(node, tag){ const n = g(node, tag); return n ? n.textContent.trim() : ''; }
+
+/* ---------- render ---------- */
+const FIELDS = ['ac','d_nome','d_doc','d_ie','d_end','d_nro','d_compl','d_bairro','d_fone','d_cidade','d_uf','d_cep',
+  'v_qtd','v_peso','v_dim','v_emb','v_desc','nf','valor','apolice','local','data','assnome'];
+
+function render(){
+  document.querySelectorAll('[data-f]').forEach(el=>{
+    const k = el.dataset.f;
+    if(k==='apoliceTxt'){
+      const a = $('apolice').value.trim();
+      el.textContent = a ? a : 'Apólice:____________________Seguradora:___________________';
+      return;
+    }
+    const inp = $(k); el.textContent = inp ? inp.value : '';
+  });
+  document.querySelectorAll('.mn .box[data-k]').forEach(b=>{ b.textContent = ($(b.dataset.k).value===b.dataset.v)?'x':''; });
+  document.querySelectorAll('.segbox').forEach(b=>{ b.textContent = ($('seguro').value===b.dataset.s)?'X':''; });
+}
+function clearAll(){
+  document.querySelectorAll('.panel input[type=text]').forEach(i=>i.value='');
+  Object.entries(SEL_DEFAULT).forEach(([k,v])=>$(k).value=v);
+  $('status').className='status'; $('status').textContent='';
+  $('nfinfo').style.display='none'; $('nfinfo').innerHTML=''; delete $('nfinfo').dataset.vnf;
+  render();
+}
+
+/* ---------- leitura do XML ---------- */
+function parseXML(text){
+  const doc = new DOMParser().parseFromString(text,'application/xml');
+  if(doc.getElementsByTagName('parsererror').length) throw new Error('Arquivo não é um XML válido.');
+  const inf = g(doc,'infNFe'); if(!inf) throw new Error('Não encontrei a tag infNFe – esse XML é de uma NF-e?');
+  const dest = g(inf,'dest'), ed = g(dest,'enderDest');
+  if(!dest) throw new Error('A NF-e não tem destinatário.');
+  clearAll();
+  const set = (k,v)=>{ $(k).value = v||''; };
+  const emitN = g(inf,'emit');
+  if(!emitN) throw new Error('A NF-e não tem emitente.');
+  const pessoa = (pre, node, end) => {
+    const cpf = t(node,'CPF'), cnpj = t(node,'CNPJ'), nro = t(end,'nro');
+    const semNum = !nro || /^s\/?n$/i.test(nro);
+    set(pre+'nome', t(node,'xNome'));
+    set(pre+'doc', cnpj ? fmtCNPJ(cnpj) : fmtCPF(cpf));
+    set(pre+'ie', t(node,'IE'));
+    set(pre+'end', t(end,'xLgr') + (nro ? ', ' + (semNum ? 'S/N' : nro) : ''));
+    set(pre+'nro', semNum ? 'S/N' : nro);
+    set(pre+'compl', t(end,'xCpl'));
+    set(pre+'bairro', t(end,'xBairro'));
+    set(pre+'fone', fmtFone(t(end,'fone') || t(node,'fone')));
+    set(pre+'cidade', t(end,'xMun'));
+    set(pre+'uf', t(end,'UF'));
+    set(pre+'cep', fmtCEP(t(end,'CEP')));
+  };
+  pessoa('r_', emitN, g(emitN,'enderEmit'));
+  pessoa('d_', dest, ed);
+
+  const ide = g(inf,'ide');
+  set('nf', fmtNF(t(ide,'nNF')));
+
+  const vol = g(g(inf,'transp'),'vol');
+  const qVol = t(vol,'qVol'), esp = t(vol,'esp'), marca = t(vol,'marca');
+  const pesoB = parseFloat(t(vol,'pesoB')||'0');
+  set('v_qtd', qVol);
+  set('v_peso', pesoB>0 ? pesoB.toLocaleString('pt-BR',{maximumFractionDigits:3})+' kg' : '');
+  set('v_emb', (cap(esp) + ' ' + cap(marca)).trim());
+
+  // conteúdo: tenta reconhecer sêmen
+  const dets = inf.getElementsByTagNameNS('*','det');
+  let doses = 0, prods = [];
+  for(const d of dets){ const p=g(d,'prod'); prods.push(t(p,'xProd')); if(/dose/i.test(t(p,'uCom'))) doses += parseFloat(t(p,'qCom'))||0; }
+  set('v_desc', prods.some(p=>/s[eê]men/i.test(p)) ? 'Doses de sêmen Suíno' : (prods[0]||''));
+
+  const vNF = t(g(inf,'ICMSTot'),'vNF');
+  set('valor', '');
+
+  // A/C: pega o responsável pela retirada nas informações complementares
+  const infCpl = t(g(inf,'infAdic'),'infCpl');
+  const m = infCpl.match(/respons[aá]vel pela retirada(?: e entrega)? (?:ser[aá]|é)\s+([A-Za-zÀ-ÿ' ]+?)(?:[.,;]|$)/i);
+  set('ac', m ? m[1].trim() : '');
+
+  // painel de informações
+  const emit = t(g(inf,'emit'),'xNome');
+  $('nfinfo').style.display='block';
+  $('nfinfo').innerHTML = `<b>NF-e ${fmtNF(t(ide,'nNF'))}</b> • emitida por ${emit}<br>`+
+    `Valor da nota: R$ ${brl(vNF)}${doses?` • ${doses.toLocaleString('pt-BR')} doses`:''}<br>`+
+    `Transportador: ${t(g(g(inf,'transp'),'transporta'),'xNome')||'-'}`+
+    (infCpl?`<br><br><b>Inf. complementares:</b> ${infCpl.replace(/</g,'&lt;')}`:'');
+  $('nfinfo').dataset.vnf = vNF;
+  return t(dest,'xNome');
+}
+
+function handleFile(f){
+  if(!f) return;
+  const r = new FileReader();
+  r.onload = e => {
+    const st = $('status');
+    try{ const nome = parseXML(e.target.result); st.className='status ok'; st.textContent='✓ NF-e lida: '+nome; render(); }
+    catch(err){ st.className='status err'; st.textContent='✗ '+err.message; }
+  };
+  r.readAsText(f,'UTF-8');
+}
+
+/* ---------- eventos ---------- */
+const drop = $('drop'), file = $('file');
+drop.onclick = ()=>file.click();
+file.onchange = e => { handleFile(e.target.files[0]); file.value=''; };
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',e=>handleFile(e.dataTransfer.files[0]));
+document.querySelectorAll('.panel input,.panel select').forEach(el=>el.addEventListener('input',render));
+$('seguro').addEventListener('change',()=>{ if($('seguro').value==='valor' && !$('valor').value && $('nfinfo').dataset.vnf) $('valor').value = brl($('nfinfo').dataset.vnf); render(); });
+$('clear').onclick = clearAll;
+
+function showTab(which){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===which));
+  $('sMin').classList.toggle('hide', which==='sId');
+  $('sId').classList.toggle('hide', which==='sMin');
+}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+
+function printOnly(ids){
+  const sheets=['sMin','sId'];
+  sheets.forEach(s=>{ const el=$(s); el.classList.toggle('noprint',!ids.includes(s)); el.classList.toggle('forceprint',ids.includes(s)); });
+  window.print();
+  setTimeout(()=>sheets.forEach(s=>$(s).classList.remove('noprint','forceprint')),500);
+}
+$('pMin').onclick=()=>printOnly(['sMin']);
+$('pId').onclick=()=>printOnly(['sId']);
+$('pAll').onclick=()=>printOnly(['sMin','sId']);
+
+/* ---------- início ---------- */
+clearAll();
+</script>
+</body>
+</html>

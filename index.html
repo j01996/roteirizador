@@ -108,6 +108,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
   #result{max-height:none;border:0;overflow:visible}
   main{display:block}
 }
+
 /*ORC_CSS_START*/
 #orcApp [hidden]{display:none!important}
 .wsteps{list-style:none;margin:0;padding:10px 12px;display:flex;gap:6px;border-bottom:1px solid var(--line)}
@@ -183,6 +184,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
   body.orc-mode #orcDoc .pb{margin-top:0}
   @page{size:A4;margin:12mm}
 }
+.wfoot #oClear{flex:0 0 auto;width:auto;padding-left:12px;padding-right:12px;background:transparent;border:1px solid var(--line);color:var(--muted)}
 /*ORC_CSS_END*/
 </style>
 </head>
@@ -566,6 +568,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
     </div>
     <div class="foot wfoot">
       <button type="button" id="wBack">Voltar</button>
+      <button type="button" id="oClear" class="ghost">Limpar campos</button>
       <button type="button" class="primary" id="wNext">Próximo</button>
     </div>
     <div id="orcStatus" role="status"></div>
@@ -2893,6 +2896,25 @@ function showView(v){
   if (!isOrc) setTimeout(() => map.invalidateSize(), 50);
 }
 document.querySelectorAll("#tabs .tab").forEach(b => b.addEventListener("click", () => showView(b.getAttribute("data-v"))));
+function orcReset(){
+  if (!confirm("Limpar todos os campos do orçamento?")) return;
+  OID.forEach(id => {
+    const el = $(id);
+    if (el.tagName === "SELECT"){ let i = 0; Array.prototype.forEach.call(el.options, (op, k) => { if (op.defaultSelected) i = k; }); el.selectedIndex = i; }
+    else el.value = el.defaultValue;
+  });
+  OCHK.forEach(id => { $(id).checked = $(id).defaultChecked; });
+  Object.keys(orc.picks).forEach(k => { orc.picks[k] = null; });
+  orc.stops = []; orc.stopPick = null; orc.calc = null; orc.mapImg = null; orc.userMap = null; orc.viaEdited = false; orc.q = null;
+  $("oStopIn").value = ""; $("oFileClear").hidden = true;
+  const t = new Date();
+  $("oDate").value = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
+  setMode(getMode(), true);
+  syncUi(); orcSave(); orcRefresh(); renderDocPlaceholder();
+  orcStatus("Campos limpos.");
+  showStep(1);
+}
+$("oClear").addEventListener("click", orcReset);
 orcLoad();
 setMode(getMode(), true);
 renderDocPlaceholder();

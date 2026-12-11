@@ -109,6 +109,23 @@ td.r,th.r{text-align:right;white-space:nowrap}
   main{display:block}
 }
 /*ORC_CSS_START*/
+#orcApp [hidden]{display:none!important}
+.wsteps{list-style:none;margin:0;padding:10px 12px;display:flex;gap:6px;border-bottom:1px solid var(--line)}
+.wsteps li{flex:1;min-width:0}
+.wsteps button{width:100%;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:8px;font-weight:700;font-size:14px;color:var(--muted);background:none;border:1px solid transparent}
+.wsteps button span{font-weight:500;font-size:11px}
+.wsteps button.on{color:var(--accent);border-color:var(--accent)}
+.wsteps button.done{color:var(--ink)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.mode{position:relative;display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;color:var(--ink);margin:0}
+.mode input{position:absolute;opacity:0;pointer-events:none}
+.mode b{font-size:15px}
+.mode span{font-size:12.5px;color:var(--muted);font-weight:400}
+.mode.on{outline:2px solid var(--accent);border-color:var(--accent)}
+.wfoot{display:flex;gap:8px}
+.wfoot button{flex:1}
+.wfoot #wBack[hidden]{display:none}
+@media (max-width:560px){.modes{grid-template-columns:1fr}}
 #tabs{display:flex;gap:4px;align-items:flex-end;padding:6px 12px 0;background:var(--panel);border-bottom:1px solid var(--line)}
 #tabs .tab{border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;background:none;padding:7px 14px;color:var(--muted);font-weight:600}
 #tabs .tab[aria-selected="true"]{background:var(--bg);color:var(--accent);border-color:var(--line);margin-bottom:-1px;padding-bottom:8px}
@@ -288,185 +305,254 @@ td.r,th.r{text-align:right;white-space:nowrap}
 <!--ORC_HTML_START-->
 <div id="orcApp" hidden>
   <div id="orcForm">
+    <ol id="wSteps" class="wsteps" aria-label="Etapas do orçamento">
+      <li><button type="button" data-go="1">1<span>Envio</span></button></li>
+      <li><button type="button" data-go="2">2<span>Transporte</span></button></li>
+      <li><button type="button" data-go="3">3<span>Trajeto</span></button></li>
+      <li><button type="button" data-go="4">4<span>Valores</span></button></li>
+      <li><button type="button" data-go="5">5<span>Revisar</span></button></li>
+    </ol>
     <div class="side-scroll">
-      <h1>Orçamento de envio</h1>
-      <p class="sub">Preencha os dados, informe as tarifas e gere o orçamento no modelo da DNA South America, em Word ou PDF.</p>
+      <div hidden aria-hidden="true">
+        <input type="checkbox" id="chkRoad" checked><input type="checkbox" id="chkAir"><input type="checkbox" id="chkCombo">
+      </div>
 
-      <fieldset>
-        <legend>1. Solicitação</legend>
-        <div class="grid2e">
-          <div><label for="oDate">Data da solicitação</label><input type="date" id="oDate"></div>
-          <div><label for="oValid">Validade (dias)</label><input type="number" id="oValid" min="1" step="1" value="15"></div>
-        </div>
-        <label for="oReq">Nome do solicitante</label>
-        <input type="text" id="oReq" maxlength="120" placeholder="Nome completo / empresa solicitante" autocomplete="off">
-      </fieldset>
-
-      <fieldset>
-        <legend>2. Dados do transporte</legend>
+      <section class="wstep" data-step="1">
+        <h1>Dados do envio</h1>
+        <p class="sub">Comece pelo básico: quem pede, de onde sai e para onde vai.</p>
+        <label for="oReq">Solicitante</label>
+        <input type="text" id="oReq" maxlength="120" placeholder="Nome completo ou empresa" autocomplete="off">
         <div class="acw">
           <label for="oOrigin">Origem</label>
           <input type="text" id="oOrigin" placeholder="Cidade, endereço, CEP ou coordenadas" autocomplete="off">
         </div>
-        <label for="oOriginX">Unidade ou endereço de coleta (opcional)</label>
-        <input type="text" id="oOriginX" maxlength="120" autocomplete="off">
-        <label for="oRecip">Destinatário</label>
-        <input type="text" id="oRecip" maxlength="120" placeholder="Nome do destinatário" autocomplete="off">
         <div class="acw">
           <label for="oDest">Destino</label>
           <input type="text" id="oDest" placeholder="Cidade, endereço, CEP ou coordenadas" autocomplete="off">
         </div>
-        <label for="oDestX">Endereço de entrega (opcional)</label>
-        <input type="text" id="oDestX" maxlength="120" autocomplete="off">
-      </fieldset>
-
-      <fieldset>
-        <legend>3. Carga</legend>
-        <label for="oDesc">Descrição (opcional)</label>
-        <input type="text" id="oDesc" maxlength="120" autocomplete="off">
-        <div class="grid2e">
-          <div><label for="oWeight">Peso (kg)</label><input type="text" id="oWeight" inputmode="decimal"></div>
-          <div><label for="oVol">Volumes</label><input type="text" id="oVol" inputmode="numeric"></div>
+        <label for="oRecip">Destinatário</label>
+        <input type="text" id="oRecip" maxlength="120" placeholder="Nome de quem recebe" autocomplete="off">
+        <div class="row" style="margin-top:10px"><button type="button" id="wAddr">Adicionar detalhes de endereço</button></div>
+        <div id="addrBox" hidden>
+          <label for="oOriginX">Unidade ou endereço de coleta</label>
+          <input type="text" id="oOriginX" maxlength="120" autocomplete="off">
+          <label for="oDestX">Endereço de entrega</label>
+          <input type="text" id="oDestX" maxlength="120" autocomplete="off">
         </div>
-        <label>Dimensões por volume (cm), para o peso cubado do aéreo</label>
-        <div class="grid3">
-          <input type="text" id="oC" inputmode="decimal" placeholder="Comp." aria-label="Comprimento em cm">
-          <input type="text" id="oL" inputmode="decimal" placeholder="Larg." aria-label="Largura em cm">
-          <input type="text" id="oA" inputmode="decimal" placeholder="Alt." aria-label="Altura em cm">
-        </div>
-        <label for="oValue">Valor declarado da carga (R$, opcional)</label>
-        <input type="text" id="oValue" inputmode="decimal">
-      </fieldset>
+      </section>
 
-      <fieldset>
-        <legend>4. Modais e tarifas</legend>
-        <label class="chk" for="chkRoad"><input type="checkbox" id="chkRoad" checked> Rodoviário</label>
-        <label class="chk" for="chkAir"><input type="checkbox" id="chkAir" checked> Aéreo</label>
-        <label class="chk" for="chkCombo"><input type="checkbox" id="chkCombo"> Rota combinada: rodoviário até o aeroporto, voo e rodoviário até o destino</label>
-        <label class="chk" for="chkBase"><input type="checkbox" id="chkBase" checked> Valor da rota a partir de uma base</label>
-        <details id="stopsBox">
-          <summary>Paradas e término do trajeto rodoviário</summary>
-          <div class="acw">
-            <label for="oStopIn">Parada intermediária</label>
-            <input type="text" id="oStopIn" placeholder="Cidade, endereço ou CEP" autocomplete="off">
-          </div>
-          <div class="row" style="margin-top:6px">
-            <select id="oStopLeg" aria-label="Trecho da parada na rota combinada" style="width:auto;flex:1;min-width:0">
-              <option value="1">Rota combinada: antes do aeroporto de embarque</option>
-              <option value="3">Rota combinada: depois do aeroporto de desembarque</option>
+      <section class="wstep" data-step="2" hidden>
+        <h1>Como será transportado?</h1>
+        <p class="sub">Escolha uma opção. As próximas telas mostram só o que ela precisa.</p>
+        <div class="modes" id="wModes">
+          <label class="mode" for="mRoad"><input type="radio" name="oMode" id="mRoad" value="road" checked><b>Só rodoviário</b><span>O veículo faz todo o trajeto, com paradas se precisar.</span></label>
+          <label class="mode" for="mCombo"><input type="radio" name="oMode" id="mCombo" value="combo"><b>Aéreo + rodoviário</b><span>Rodoviário até o aeroporto, voo e rodoviário até o destino. Pode ter volta.</span></label>
+          <label class="mode" for="mAir"><input type="radio" name="oMode" id="mAir" value="air"><b>Só aéreo</b><span>Valor do frete aéreo, de aeroporto a aeroporto.</span></label>
+          <label class="mode" for="mBoth"><input type="radio" name="oMode" id="mBoth" value="both"><b>Comparar os dois</b><span>Mostra rodoviário e aéreo lado a lado, sem somar.</span></label>
+        </div>
+      </section>
+
+      <section class="wstep" data-step="3" hidden>
+        <h1>Trajeto</h1>
+        <p class="sub" id="wTrajSub"></p>
+
+        <div data-m="combo">
+          <fieldset>
+            <legend>Voo</legend>
+            <div class="acw">
+              <label for="oAp1">Aeroporto de embarque</label>
+              <input type="text" id="oAp1" placeholder="Código (VCP, GRU…) ou nome" autocomplete="off">
+            </div>
+            <div class="acw">
+              <label for="oAp2">Aeroporto de desembarque</label>
+              <input type="text" id="oAp2" placeholder="Código (CGB, BSB…) ou nome" autocomplete="off">
+            </div>
+            <label for="oFlight">Voo ou companhia (opcional)</label>
+            <input type="text" id="oFlight" maxlength="60" autocomplete="off">
+          </fieldset>
+        </div>
+
+        <div data-m="combo air both">
+          <fieldset>
+            <legend>Horário do voo</legend>
+            <div class="grid2e">
+              <div><label for="oDep">Saída</label><input type="datetime-local" id="oDep"></div>
+              <div><label for="oArr">Chegada</label><input type="datetime-local" id="oArr"></div>
+            </div>
+            <label for="oAirTerm">Observação do aéreo (opcional)</label>
+            <input type="text" id="oAirTerm" maxlength="160" placeholder="Ex.: voo sujeito à confirmação da companhia" autocomplete="off">
+          </fieldset>
+        </div>
+
+        <div data-m="road both combo">
+          <fieldset>
+            <legend>Paradas</legend>
+            <div class="acw">
+              <label for="oStopIn">Parada no caminho (opcional)</label>
+              <input type="text" id="oStopIn" placeholder="Cidade, endereço ou CEP" autocomplete="off">
+            </div>
+            <div class="row" style="margin-top:6px">
+              <span data-m="combo" style="display:contents">
+                <select id="oStopLeg" aria-label="Em que parte da rota fica a parada" style="width:auto;flex:1;min-width:0">
+                  <option value="1">Antes do aeroporto de embarque</option>
+                  <option value="3">Depois do aeroporto de desembarque</option>
+                </select>
+              </span>
+              <button type="button" id="oStopAdd">Adicionar parada</button>
+            </div>
+            <ol id="oStopList" class="slist"></ol>
+          </fieldset>
+        </div>
+
+        <div data-m="road both">
+          <fieldset>
+            <legend>Onde o rodoviário termina?</legend>
+            <select id="oEnd" aria-label="Onde o rodoviário termina">
+              <option value="dest">No destino final</option>
+              <option value="origin">Volta para a origem (ida e volta)</option>
+              <option value="other">Em outro local</option>
             </select>
-            <button type="button" id="oStopAdd">Adicionar parada</button>
+            <div class="acw" id="oEndWrap" hidden>
+              <label for="oEndText">Local de término</label>
+              <input type="text" id="oEndText" placeholder="Cidade, endereço ou CEP" autocomplete="off">
+            </div>
+            <label for="oRoadNote">Observação do rodoviário (opcional)</label>
+            <input type="text" id="oRoadNote" maxlength="160" autocomplete="off">
+          </fieldset>
+        </div>
+
+        <div data-m="combo">
+          <fieldset>
+            <legend>Volta</legend>
+            <label class="chk" for="chkRet"><input type="checkbox" id="chkRet"> Incluir a volta (reversa)</label>
+            <div id="retBox" hidden>
+              <p class="hint">A volta faz o caminho inverso: destino → aeroporto → voo → aeroporto → término.</p>
+              <div class="grid2e">
+                <div><label for="oRDep">Saída do voo da volta</label><input type="datetime-local" id="oRDep"></div>
+                <div><label for="oRArr">Chegada do voo da volta</label><input type="datetime-local" id="oRArr"></div>
+              </div>
+              <label for="oRetEnd">A volta rodoviária termina</label>
+              <select id="oRetEnd"><option value="origin">Na origem</option><option value="other">Em outro local</option></select>
+              <div class="acw" id="oRetEndWrap" hidden>
+                <label for="oRetEndText">Local de término da volta</label>
+                <input type="text" id="oRetEndText" placeholder="Cidade, endereço ou CEP" autocomplete="off">
+              </div>
+            </div>
+          </fieldset>
+        </div>
+      </section>
+
+      <section class="wstep" data-step="4" hidden>
+        <h1>Carga e valores</h1>
+        <p class="sub">As tarifas ficam salvas neste navegador. Campos em branco contam como zero.</p>
+        <fieldset>
+          <legend>Carga</legend>
+          <label for="oDesc">Descrição (opcional)</label>
+          <input type="text" id="oDesc" maxlength="120" autocomplete="off">
+          <div class="grid3">
+            <div><label for="oWeight">Peso (kg)</label><input type="text" id="oWeight" inputmode="decimal"></div>
+            <div><label for="oVol">Volumes</label><input type="text" id="oVol" inputmode="numeric"></div>
+            <div><label for="oValue">Valor (R$)</label><input type="text" id="oValue" inputmode="decimal"></div>
           </div>
-          <ol id="oStopList" class="slist"></ol>
-          <p class="hint">No rodoviário direto, as paradas seguem a ordem em que foram adicionadas. A escolha do trecho vale só para a rota combinada.</p>
+          <div data-m="combo air both">
+            <label>Dimensões de cada volume em cm (para o peso cubado do aéreo)</label>
+            <div class="grid3">
+              <input type="text" id="oC" inputmode="decimal" placeholder="Comp." aria-label="Comprimento em cm">
+              <input type="text" id="oL" inputmode="decimal" placeholder="Larg." aria-label="Largura em cm">
+              <input type="text" id="oA" inputmode="decimal" placeholder="Alt." aria-label="Altura em cm">
+            </div>
+          </div>
+        </fieldset>
+
+        <div data-m="road both combo">
+          <fieldset>
+            <legend>Tarifa rodoviária</legend>
+            <div class="grid2e">
+              <div><label for="oRoadRate">R$ por km</label><input type="text" id="oRoadRate" inputmode="decimal"></div>
+              <div><label for="oRoadMin">Frete mínimo (R$)</label><input type="text" id="oRoadMin" inputmode="decimal"></div>
+              <div><label for="oAdv">Seguro (%)</label><input type="text" id="oAdv" inputmode="decimal"></div>
+              <div><label for="oFees">Taxas extras (R$)</label><input type="text" id="oFees" inputmode="decimal"></div>
+            </div>
+            <div data-m="road both">
+              <label for="oToll">Pedágios (R$)</label><input type="text" id="oToll" inputmode="decimal">
+            </div>
+            <div data-m="combo">
+              <div class="grid2e">
+                <div><label for="oToll1">Pedágios até o aeroporto (R$)</label><input type="text" id="oToll1" inputmode="decimal"></div>
+                <div><label for="oToll2">Pedágios do aeroporto ao destino (R$)</label><input type="text" id="oToll2" inputmode="decimal"></div>
+              </div>
+              <div class="grid2e" id="retTolls" hidden>
+                <div><label for="oTollR1">Pedágios da volta até o aeroporto (R$)</label><input type="text" id="oTollR1" inputmode="decimal"></div>
+                <div><label for="oTollR3">Pedágios da volta até o término (R$)</label><input type="text" id="oTollR3" inputmode="decimal"></div>
+              </div>
+            </div>
+          </fieldset>
+        </div>
+
+        <div data-m="air both combo">
+          <fieldset>
+            <legend>Tarifa aérea</legend>
+            <div class="grid2e">
+              <div><label for="oAirRate">R$ por kg</label><input type="text" id="oAirRate" inputmode="decimal"></div>
+              <div><label for="oAirMin">Mínimo (R$)</label><input type="text" id="oAirMin" inputmode="decimal"></div>
+              <div><label for="oAirFees">Taxas fixas (R$)</label><input type="text" id="oAirFees" inputmode="decimal"></div>
+              <div><label for="oAirAdv">Seguro (%)</label><input type="text" id="oAirAdv" inputmode="decimal"></div>
+            </div>
+          </fieldset>
+        </div>
+
+        <fieldset>
+          <legend>Extras</legend>
+          <label for="oMarkup">Impostos ou margem sobre o total (%)</label>
+          <input type="text" id="oMarkup" inputmode="decimal">
+          <label class="chk" for="chkBase"><input type="checkbox" id="chkBase"> Mostrar também o valor da rota a partir de uma cidade base</label>
+          <div id="baseWrap" hidden>
+            <div class="acw">
+              <label for="oBase">Cidade base</label>
+              <input type="text" id="oBase" value="Cuiabá, MT" autocomplete="off">
+            </div>
+            <label for="oBaseToll">Pedágios da rota base (R$)</label>
+            <input type="text" id="oBaseToll" inputmode="decimal">
+          </div>
+        </fieldset>
+      </section>
+
+      <section class="wstep" data-step="5" hidden>
+        <h1>Revisar e baixar</h1>
+        <p class="sub">Confira o documento ao lado. Use os botões acima dele para baixar em Word ou salvar em PDF.</p>
+        <label for="oVia">Análise de viabilidade</label>
+        <textarea id="oVia" style="min-height:170px" placeholder="O texto é gerado ao calcular. Você pode editar à vontade."></textarea>
+        <div class="row" style="margin-top:6px"><button type="button" id="oViaGen">Gerar o texto de novo</button></div>
+        <label for="oFile">Trocar a imagem do mapa (opcional)</label>
+        <input type="file" id="oFile" accept="image/png,image/jpeg,image/webp">
+        <div class="row" style="margin-top:6px"><button type="button" id="oFileClear" hidden>Voltar ao mapa automático</button></div>
+        <details style="margin-top:14px">
+          <summary>Ajustes avançados</summary>
           <div class="grid2e">
-            <div><label for="oStopMin">Tempo por parada (min)</label><input type="text" id="oStopMin" inputmode="numeric" placeholder="0"></div>
-            <div><label for="oEnd">O rodoviário termina</label>
-              <select id="oEnd"><option value="dest">No destino final</option><option value="origin">Na origem (ida e volta)</option><option value="other">Em outro local</option></select></div>
-          </div>
-          <div class="acw" id="oEndWrap" hidden>
-            <label for="oEndText">Local de término</label>
-            <input type="text" id="oEndText" placeholder="Cidade, endereço ou CEP" autocomplete="off">
-          </div>
-        </details>
-        <details id="comboBox">
-          <summary>Rota combinada: aeroportos e voo</summary>
-          <div class="acw">
-            <label for="oAp1">Aeroporto de embarque</label>
-            <input type="text" id="oAp1" placeholder="Código (VCP, GRU…) ou nome do aeroporto" autocomplete="off">
-          </div>
-          <div class="acw">
-            <label for="oAp2">Aeroporto de desembarque</label>
-            <input type="text" id="oAp2" placeholder="Código (CGB, BSB…) ou nome do aeroporto" autocomplete="off">
-          </div>
-          <label for="oFlight">Voo ou companhia (opcional)</label>
-          <input type="text" id="oFlight" maxlength="60" autocomplete="off">
-          <div class="grid2e">
-            <div><label for="oDep">Saída do voo</label><input type="datetime-local" id="oDep"></div>
-            <div><label for="oArr">Chegada do voo</label><input type="datetime-local" id="oArr"></div>
+            <div><label for="oDate">Data da solicitação</label><input type="date" id="oDate"></div>
+            <div><label for="oValid">Validade (dias)</label><input type="number" id="oValid" min="1" step="1" value="15"></div>
+            <div><label for="oHpd">Horas de condução por dia</label><input type="text" id="oHpd" inputmode="decimal" value="8"></div>
+            <div><label for="oStopMin">Minutos por parada</label><input type="text" id="oStopMin" inputmode="numeric" placeholder="0"></div>
+            <div><label for="oKm">Distância manual (km)</label><input type="text" id="oKm" inputmode="decimal" placeholder="automática"></div>
             <div><label for="oLead">Entrega no aeroporto com (h) de antecedência</label><input type="text" id="oLead" inputmode="decimal" value="3"></div>
             <div><label for="oPick">Retirada da carga no destino (h)</label><input type="text" id="oPick" inputmode="decimal" value="1"></div>
-            <div><label for="oToll1">Pedágios origem → aeroporto (R$)</label><input type="text" id="oToll1" inputmode="decimal"></div>
-            <div><label for="oToll2">Pedágios aeroporto → destino (R$)</label><input type="text" id="oToll2" inputmode="decimal"></div>
+            <div><label for="oRWeight">Peso da reversa (kg)</label><input type="text" id="oRWeight" inputmode="decimal" placeholder="mesmo da ida"></div>
           </div>
-          <label class="chk" for="chkRet"><input type="checkbox" id="chkRet"> Incluir a volta (reversa): destino → aeroporto → voo → aeroporto → término</label>
-          <div id="retBox" hidden>
-            <div class="grid2e">
-              <div><label for="oRDep">Saída do voo da volta</label><input type="datetime-local" id="oRDep"></div>
-              <div><label for="oRArr">Chegada do voo da volta</label><input type="datetime-local" id="oRArr"></div>
-              <div><label for="oRWeight">Peso da reversa (kg)</label><input type="text" id="oRWeight" inputmode="decimal" placeholder="mesmo da ida"></div>
-              <div><label for="ovRet">Valor da reversa aérea (R$)</label><input type="text" id="ovRet" inputmode="decimal" placeholder="calculado"></div>
-              <div><label for="oTollR1">Pedágios destino → aeroporto (R$)</label><input type="text" id="oTollR1" inputmode="decimal"></div>
-              <div><label for="oTollR3">Pedágios aeroporto → término (R$)</label><input type="text" id="oTollR3" inputmode="decimal"></div>
-            </div>
-            <label for="oRetEnd">A volta rodoviária termina</label>
-            <select id="oRetEnd"><option value="origin">Na origem</option><option value="other">Em outro local</option></select>
-            <div class="acw" id="oRetEndWrap" hidden>
-              <label for="oRetEndText">Local de término da volta</label>
-              <input type="text" id="oRetEndText" placeholder="Cidade, endereço ou CEP" autocomplete="off">
-            </div>
-          </div>
-          <p class="hint">O trecho aéreo usa a tarifa aérea abaixo. Os trechos rodoviários usam a tarifa rodoviária, e as taxas adicionais entram uma vez, no primeiro trecho. Todos os custos são somados no total do orçamento.</p>
-        </details>
-        <div class="acw">
-          <label for="oBase">Cidade base da rota</label>
-          <input type="text" id="oBase" value="Cuiabá, MT" autocomplete="off">
-        </div>
-        <details open>
-          <summary>Tarifa rodoviária</summary>
-          <div class="grid2e">
-            <div><label for="oRoadRate">R$ por km</label><input type="text" id="oRoadRate" inputmode="decimal"></div>
-            <div><label for="oRoadMin">Frete mínimo (R$)</label><input type="text" id="oRoadMin" inputmode="decimal"></div>
-            <div><label for="oToll">Pedágios (R$)</label><input type="text" id="oToll" inputmode="decimal"></div>
-            <div><label for="oBaseToll">Pedágios da rota base (R$)</label><input type="text" id="oBaseToll" inputmode="decimal"></div>
-            <div><label for="oAdv">Seguro / ad valorem (%)</label><input type="text" id="oAdv" inputmode="decimal"></div>
-            <div><label for="oFees">Taxas adicionais (R$)</label><input type="text" id="oFees" inputmode="decimal"></div>
-            <div><label for="oHpd">Horas de condução por dia</label><input type="text" id="oHpd" inputmode="decimal" value="8"></div>
-            <div><label for="oKm">Distância manual (km)</label><input type="text" id="oKm" inputmode="decimal" placeholder="automática"></div>
-          </div>
-          <label for="oRoadNote">Condições do rodoviário (opcional)</label>
-          <input type="text" id="oRoadNote" maxlength="160" autocomplete="off">
-        </details>
-        <details>
-          <summary>Tarifa aérea</summary>
-          <div class="grid2e">
-            <div><label for="oAirRate">R$ por kg taxável</label><input type="text" id="oAirRate" inputmode="decimal"></div>
-            <div><label for="oAirMin">Mínimo aéreo (R$)</label><input type="text" id="oAirMin" inputmode="decimal"></div>
-            <div><label for="oAirFees">Taxas fixas (R$)</label><input type="text" id="oAirFees" inputmode="decimal"></div>
-            <div><label for="oAirAdv">Seguro / ad valorem (%)</label><input type="text" id="oAirAdv" inputmode="decimal"></div>
-          </div>
-          <label for="oAirTerm">Prazo e condições do aéreo</label>
-          <input type="text" id="oAirTerm" maxlength="160" placeholder="A confirmar com a companhia aérea" autocomplete="off">
-        </details>
-        <details>
-          <summary>Acréscimo e ajuste manual dos valores</summary>
-          <label for="oMarkup">Impostos / margem sobre o total (%)</label>
-          <input type="text" id="oMarkup" inputmode="decimal">
-          <p class="hint">Se preencher um valor abaixo, ele substitui o valor calculado no orçamento.</p>
+          <p class="hint">Preencha um valor abaixo para substituir o calculado.</p>
           <div class="grid3">
             <div><label for="ovRoad">Rodoviário (R$)</label><input type="text" id="ovRoad" inputmode="decimal"></div>
             <div><label for="ovAir">Aéreo (R$)</label><input type="text" id="ovAir" inputmode="decimal"></div>
             <div><label for="ovBase">Rota base (R$)</label><input type="text" id="ovBase" inputmode="decimal"></div>
             <div><label for="ovC1">Trecho 1 (R$)</label><input type="text" id="ovC1" inputmode="decimal"></div>
             <div><label for="ovC2">Trecho 3 (R$)</label><input type="text" id="ovC2" inputmode="decimal"></div>
+            <div><label for="ovRet">Reversa aérea (R$)</label><input type="text" id="ovRet" inputmode="decimal"></div>
           </div>
-          <p class="hint">No trecho aéreo da rota combinada, o valor do campo Aéreo também vale.</p>
         </details>
-        <p class="hint">As tarifas ficam salvas neste navegador. Campos de valor em branco contam como zero.</p>
-      </fieldset>
-
-      <fieldset>
-        <legend>5. Análise e mapa</legend>
-        <label for="oVia">Análise de viabilidade</label>
-        <textarea id="oVia" style="min-height:150px" placeholder="O texto é gerado ao calcular. Você pode editar à vontade."></textarea>
-        <div class="row" style="margin-top:6px"><button type="button" id="oViaGen">Gerar texto de novo</button></div>
-        <label for="oFile">Usar outra imagem no mapa (opcional)</label>
-        <input type="file" id="oFile" accept="image/png,image/jpeg,image/webp">
-        <div class="row" style="margin-top:6px"><button type="button" id="oFileClear" hidden>Voltar ao mapa automático</button></div>
-      </fieldset>
+      </section>
     </div>
-    <div class="foot">
-      <button type="button" class="primary" id="oGo">Calcular orçamento</button>
+    <div class="foot wfoot">
+      <button type="button" id="wBack">Voltar</button>
+      <button type="button" class="primary" id="wNext">Próximo</button>
     </div>
     <div id="orcStatus" role="status"></div>
   </div>
@@ -2489,7 +2575,7 @@ function renderSummary(r){
 async function orcGo(){
   const oT = $("oOrigin").value.trim(), dT = $("oDest").value.trim();
   if (!oT || !dT){ orcStatus("Informe a origem e o destino.", true); return; }
-  $("oGo").disabled = true;
+  $("wNext").disabled = true;
   try {
     orcStatus("Localizando a origem…");
     const o = await locate(resolvePoint(oT, orc.picks.o));
@@ -2592,21 +2678,20 @@ async function orcGo(){
     orcSave();
     orcRefresh();
     const r = orc.q;
+    showStep(5);
     orcStatus(orc.mapImg ? "Orçamento calculado. Confira a pré-visualização." : "Orçamento calculado, mas o mapa não pôde ser gerado.", !orc.mapImg);
   } catch(e){
     orcStatus("Não foi possível calcular agora. Verifique a conexão e tente de novo.", true);
   } finally {
-    $("oGo").disabled = false;
+    $("wNext").disabled = false;
   }
 }
-$("oGo").addEventListener("click", orcGo);
 
 OID.forEach(id => $(id).addEventListener("input", () => {
   if (id === "oVia"){ orc.viaEdited = $("oVia").value.trim() !== ""; orcSave(); orcRefresh(); return; }
   orcSave(); orcRefresh();
 }));
 OCHK.forEach(id => $(id).addEventListener("change", () => {
-  if (id === "chkCombo" && $("chkCombo").checked){ $("chkRoad").checked = false; $("chkAir").checked = false; $("comboBox").open = true; }
   orcSave(); orcRefresh();
 }));
 $("oDate").addEventListener("input", orcRefresh);
@@ -2671,14 +2756,79 @@ $("oStopList").addEventListener("click", e => {
   if (i == null) return;
   orc.stops.splice(Number(i), 1); renderStopList(); orcSave(); orcStale();
 });
+function getMode(){
+  const R = $("chkRoad").checked, A = $("chkAir").checked, C = $("chkCombo").checked;
+  return C ? "combo" : (R && A ? "both" : (A ? "air" : "road"));
+}
+function setMode(m, quiet){
+  $("chkRoad").checked = m === "road" || m === "both";
+  $("chkAir").checked = m === "air" || m === "both";
+  $("chkCombo").checked = m === "combo";
+  syncUi();
+  if (!quiet){ orcSave(); orcStale(); orcRefresh(); }
+}
+const SUBS = {
+  road:"Paradas opcionais e onde o rodoviário termina.",
+  combo:"Aeroportos, horário do voo, paradas e, se quiser, a volta.",
+  air:"Horário do voo, se já tiver.",
+  both:"Horário do voo, paradas e onde o rodoviário termina."
+};
 function syncUi(){
+  const m = getMode();
+  document.querySelectorAll("#orcApp [data-m]").forEach(el => { el.hidden = el.getAttribute("data-m").split(" ").indexOf(m) < 0; });
+  document.querySelectorAll("#wModes .mode").forEach(l => { const r = l.querySelector("input"); r.checked = r.value === m; l.classList.toggle("on", r.checked); });
+  $("wTrajSub").textContent = SUBS[m];
+  $("baseWrap").hidden = !$("chkBase").checked;
+  $("retTolls").hidden = !$("chkRet").checked;
+  if ($("oOriginX").value || $("oDestX").value) $("addrBox").hidden = false;
   $("oEndWrap").hidden = $("oEnd").value !== "other";
   $("retBox").hidden = !$("chkRet").checked;
   $("oRetEndWrap").hidden = $("oRetEnd").value !== "other";
   renderStopList();
 }
-["oEnd", "oRetEnd", "chkRet", "chkCombo", "oAp1", "oAp2", "oEndText", "oRetEndText"].forEach(id => $(id).addEventListener("change", () => { syncUi(); orcStale(); }));
+["oEnd", "oRetEnd", "chkRet", "chkBase", "oAp1", "oAp2", "oEndText", "oRetEndText"].forEach(id => $(id).addEventListener("change", () => { syncUi(); orcStale(); }));
 syncUi();
+
+/* ---------- passo a passo ---------- */
+let wStep = 1;
+function showStep(n){
+  wStep = Math.max(1, Math.min(5, n));
+  document.querySelectorAll("#orcForm .wstep").forEach(s => { s.hidden = Number(s.getAttribute("data-step")) !== wStep; });
+  document.querySelectorAll("#wSteps button").forEach(b => { const i = Number(b.getAttribute("data-go")); b.classList.toggle("on", i === wStep); b.classList.toggle("done", i < wStep); b.setAttribute("aria-current", i === wStep ? "step" : "false"); });
+  $("wBack").hidden = wStep === 1;
+  $("wNext").textContent = wStep < 4 ? "Próximo" : (wStep === 4 ? "Calcular orçamento" : "Calcular de novo");
+  const sc = document.querySelector("#orcForm .side-scroll"); if (sc) sc.scrollTop = 0;
+}
+function stepProblem(n){
+  if (n >= 1 && (!$("oOrigin").value.trim() || !$("oDest").value.trim())) return "Informe a origem e o destino.";
+  if (n >= 3){
+    const m = getMode();
+    if (m === "combo" && (!$("oAp1").value.trim() || !$("oAp2").value.trim())) return "Informe os aeroportos de embarque e desembarque.";
+    if ((m === "road" || m === "both") && $("oEnd").value === "other" && !$("oEndText").value.trim()) return "Informe o local onde o rodoviário termina.";
+    if (m === "combo" && $("chkRet").checked && $("oRetEnd").value === "other" && !$("oRetEndText").value.trim()) return "Informe o local onde a volta termina.";
+  }
+  return "";
+}
+function goStep(n){
+  if (n > wStep){
+    const pr2 = stepProblem(wStep);
+    if (pr2){ orcStatus(pr2, true); return; }
+    if (n > 4 && !orc.calc){ orcStatus("Calcule o orçamento antes de revisar.", true); return; }
+  }
+  orcStatus("");
+  showStep(n);
+}
+$("wBack").addEventListener("click", () => goStep(wStep - 1));
+$("wNext").addEventListener("click", () => {
+  if (wStep < 4){ goStep(wStep + 1); return; }
+  const pr = stepProblem(3);
+  if (pr){ orcStatus(pr, true); return; }
+  orcGo();
+});
+document.querySelectorAll("#wSteps button").forEach(b => b.addEventListener("click", () => goStep(Number(b.getAttribute("data-go")))));
+document.querySelectorAll("#wModes input").forEach(r => r.addEventListener("change", () => setMode(r.value)));
+$("wAddr").addEventListener("click", () => { $("addrBox").hidden = !$("addrBox").hidden; });
+showStep(1);
 
 /* ---------- abas ---------- */
 function showView(v){
@@ -2692,7 +2842,7 @@ function showView(v){
 }
 document.querySelectorAll("#tabs .tab").forEach(b => b.addEventListener("click", () => showView(b.getAttribute("data-v"))));
 orcLoad();
-syncUi();
+setMode(getMode(), true);
 renderDocPlaceholder();
 { let t = "rot"; try { t = localStorage.getItem("rot3_tab") || "rot"; } catch(e){} if (location.hash.indexOf("#r=") === 0) t = "rot"; showView(t === "orc" ? "orc" : "rot"); }
 /*ORC_GLUE_END*/

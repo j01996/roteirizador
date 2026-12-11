@@ -339,7 +339,30 @@ td.r,th.r{text-align:right;white-space:nowrap}
         <legend>4. Modais e tarifas</legend>
         <label class="chk" for="chkRoad"><input type="checkbox" id="chkRoad" checked> Rodoviário</label>
         <label class="chk" for="chkAir"><input type="checkbox" id="chkAir" checked> Aéreo</label>
+        <label class="chk" for="chkCombo"><input type="checkbox" id="chkCombo"> Rota combinada: rodoviário até o aeroporto, voo e rodoviário até o destino</label>
         <label class="chk" for="chkBase"><input type="checkbox" id="chkBase" checked> Valor da rota a partir de uma base</label>
+        <details id="comboBox">
+          <summary>Rota combinada: aeroportos e voo</summary>
+          <div class="acw">
+            <label for="oAp1">Aeroporto de embarque</label>
+            <input type="text" id="oAp1" placeholder="Código (VCP, GRU…) ou nome do aeroporto" autocomplete="off">
+          </div>
+          <div class="acw">
+            <label for="oAp2">Aeroporto de desembarque</label>
+            <input type="text" id="oAp2" placeholder="Código (CGB, BSB…) ou nome do aeroporto" autocomplete="off">
+          </div>
+          <label for="oFlight">Voo ou companhia (opcional)</label>
+          <input type="text" id="oFlight" maxlength="60" autocomplete="off">
+          <div class="grid2e">
+            <div><label for="oDep">Saída do voo</label><input type="datetime-local" id="oDep"></div>
+            <div><label for="oArr">Chegada do voo</label><input type="datetime-local" id="oArr"></div>
+            <div><label for="oLead">Entrega no aeroporto com (h) de antecedência</label><input type="text" id="oLead" inputmode="decimal" value="3"></div>
+            <div><label for="oPick">Retirada da carga no destino (h)</label><input type="text" id="oPick" inputmode="decimal" value="1"></div>
+            <div><label for="oToll1">Pedágios origem → aeroporto (R$)</label><input type="text" id="oToll1" inputmode="decimal"></div>
+            <div><label for="oToll2">Pedágios aeroporto → destino (R$)</label><input type="text" id="oToll2" inputmode="decimal"></div>
+          </div>
+          <p class="hint">O trecho aéreo usa a tarifa aérea abaixo. Os trechos rodoviários usam a tarifa rodoviária, e as taxas adicionais entram uma vez, no primeiro trecho. Todos os custos são somados no total do orçamento.</p>
+        </details>
         <div class="acw">
           <label for="oBase">Cidade base da rota</label>
           <input type="text" id="oBase" value="Cuiabá, MT" autocomplete="off">
@@ -379,7 +402,10 @@ td.r,th.r{text-align:right;white-space:nowrap}
             <div><label for="ovRoad">Rodoviário (R$)</label><input type="text" id="ovRoad" inputmode="decimal"></div>
             <div><label for="ovAir">Aéreo (R$)</label><input type="text" id="ovAir" inputmode="decimal"></div>
             <div><label for="ovBase">Rota base (R$)</label><input type="text" id="ovBase" inputmode="decimal"></div>
+            <div><label for="ovC1">Trecho 1 (R$)</label><input type="text" id="ovC1" inputmode="decimal"></div>
+            <div><label for="ovC2">Trecho 3 (R$)</label><input type="text" id="ovC2" inputmode="decimal"></div>
           </div>
+          <p class="hint">No trecho aéreo da rota combinada, o valor do campo Aéreo também vale.</p>
         </details>
         <p class="hint">As tarifas ficam salvas neste navegador. Campos de valor em branco contam como zero.</p>
       </fieldset>
@@ -1912,7 +1938,7 @@ const ORC = (function(){
     return {taxable, cubed:cub, total:r2(sub * (1 + p.markup / 100))};
   }
   function days(driveH, perDay){ return Math.max(1, Math.ceil(driveH / Math.max(1, perDay))); }
-  function fmtH(h){ const m = Math.round(h * 60); const hh = Math.floor(m / 60), mm = m % 60; return hh + " h" + (mm ? " " + String(mm).padStart(2, "0") + " min" : ""); }
+  function fmtH(h){ const m = Math.round(h * 60); const hh = Math.floor(m / 60), mm = m % 60; return hh === 0 ? mm + " min" : hh + " h" + (mm ? " " + String(mm).padStart(2, "0") + " min" : ""); }
   const fmtN = (x, d) => x.toLocaleString("pt-BR", {minimumFractionDigits:d || 0, maximumFractionDigits:d || 0});
 
   /* ---------- documento Word ---------- */
@@ -1929,8 +1955,6 @@ const ORC = (function(){
     const a = xml.lastIndexOf("<w:tr>", pos), b = xml.indexOf("</w:tr>", pos) + 7;
     return xml.slice(0, a) + xml.slice(b);
   }
-  const ROW_LABEL = {road:"RODOVIÁRIO", air:"AÉREO", base:"VALOR DA ROTA A PARTIR DE CUIABÁ"};
-
   function imageParagraph(cx, cy){
     return '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
       '<wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:docPr id="2" name="Mapa da entrega" descr="Mapa da rota da entrega"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>' +
@@ -1941,19 +1965,26 @@ const ORC = (function(){
   /* q: {date, requester, origin, recipient, rows:[{key,label,value,obs}], via:[linhas], validity, map:{bytes,w,h}|null} */
   function buildDocxXml(tpl, q){
     let x = tpl.doc;
-    ["road", "air", "base"].forEach(k => { if (!q.rows.some(r => r.key === k)) x = removeRow(x, ROW_LABEL[k]); });
+    if (!q.rows.length) throw new Error("Nenhum modal selecionado.");
+    // linhas do modelo: rodoviário, aéreo e rota base viram protótipos das linhas geradas
+    const first = x.lastIndexOf("<w:tr>", x.indexOf(">RODOVIÁRIO<"));
+    const lastPos = x.indexOf(">VALOR DA ROTA A PARTIR DE CUIABÁ<");
+    if (first < 0 || lastPos < 0) throw new Error("Tabela de custos do modelo não encontrada.");
+    const last = x.indexOf("</w:tr>", lastPos) + 7;
+    const protos = x.slice(first, last).match(/<w:tr>.*?<\/w:tr>/gs);
+    if (!protos || protos.length !== 3) throw new Error("Linhas da tabela de custos do modelo não encontradas.");
+    const PROTO = {a:[protos[0], "RODOVIÁRIO", "[Prazo estimado / condições]"], b:[protos[1], "AÉREO", "[Prazo estimado / condições]"], c:[protos[2], "VALOR DA ROTA A PARTIR DE CUIABÁ", "[Detalhamento da rota base Cuiabá]"]};
+    const rowsXml = q.rows.map((r, i) => {
+      const pr = PROTO[r.proto || (i % 2 ? "b" : "a")];
+      let t = fillOne(pr[0], pr[1], r.label, false);
+      t = fillOne(t, "R$ 0,00", r.value, false);
+      return fillOne(t, pr[2], r.obs, true);
+    }).join("");
+    x = x.slice(0, first) + rowsXml + x.slice(last);
     x = fillOne(x, "____ / ____ / 2026", q.date, true);
     x = fillOne(x, "[Inserir nome completo / empresa solicitante]", q.requester || "—", true);
     x = fillOne(x, "[Cidade / UF — Endereço ou unidade de coleta]", q.origin, true);
     x = fillOne(x, "[Nome do destinatário — Cidade / UF / Endereço de entrega]", q.recipient, true);
-    q.rows.forEach(r => {
-      if (r.key === "base") x = fillOne(x, ROW_LABEL.base, r.label, false);
-      x = fillOne(x, "R$ 0,00", r.value, false);
-    });
-    q.rows.forEach(r => {
-      const ph = r.key === "base" ? "[Detalhamento da rota base Cuiabá]" : "[Prazo estimado / condições]";
-      x = fillOne(x, ph, r.obs, true);
-    });
     x = fillOne(x, "[Descreva aqui a análise de viabilidade logística, janela operacional, restrições de acesso, condições da carga e recomendações da equipe DNA South America.]", q.via.length ? q.via : ["—"], true);
 
     // seção 4 sempre começa numa página nova
@@ -2003,9 +2034,9 @@ const ORC = (function(){
 /*ORC_CORE_END*/
 /*ORC_GLUE_START*/
 /* ---------- módulo de orçamento: interface ---------- */
-const orc = {tpl:null, picks:{o:null, d:null, b:null}, calc:null, mapImg:null, userMap:null, viaEdited:false, q:null};
-const OID = ["oReq","oValid","oOrigin","oOriginX","oRecip","oDest","oDestX","oDesc","oWeight","oVol","oC","oL","oA","oValue","oBase","oRoadRate","oRoadMin","oToll","oBaseToll","oAdv","oFees","oHpd","oKm","oRoadNote","oAirRate","oAirMin","oAirFees","oAirAdv","oAirTerm","oMarkup","ovRoad","ovAir","ovBase","oVia"];
-const OCHK = ["chkRoad","chkAir","chkBase"];
+const orc = {tpl:null, picks:{o:null, d:null, b:null, a1:null, a2:null}, calc:null, mapImg:null, userMap:null, viaEdited:false, q:null};
+const OID = ["oReq","oValid","oOrigin","oOriginX","oRecip","oDest","oDestX","oDesc","oWeight","oVol","oC","oL","oA","oValue","oBase","oRoadRate","oRoadMin","oToll","oBaseToll","oAdv","oFees","oHpd","oKm","oRoadNote","oAirRate","oAirMin","oAirFees","oAirAdv","oAirTerm","oMarkup","ovRoad","ovAir","ovBase","ovC1","ovC2","oAp1","oAp2","oFlight","oDep","oArr","oLead","oPick","oToll1","oToll2","oVia"];
+const OCHK = ["chkRoad","chkAir","chkBase","chkCombo"];
 
 function orcTpl(){
   if (orc.tpl) return orc.tpl;
@@ -2028,13 +2059,13 @@ function orcLoad(){
   OCHK.forEach(id => { if (typeof o[id] === "boolean") $(id).checked = o[id]; });
   orc.viaEdited = !!o.viaEdited && !!$("oVia").value.trim();
   const okPick = p => p && isFinite(p.lat) && isFinite(p.lng) ? p : null;
-  if (o.picks) ["o", "d", "b"].forEach(k => { orc.picks[k] = okPick(o.picks[k]); });
+  if (o.picks) ["o", "d", "b", "a1", "a2"].forEach(k => { orc.picks[k] = okPick(o.picks[k]); });
   const t = new Date();
   $("oDate").value = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
 }
 
 function orcPickOf(p){ return {lat:p.lat, lng:p.lng, label:p.label, tier:p.tier, main:p.main, sub:p.sub, uf:p.uf, city:p.city}; }
-[["oOrigin", "o"], ["oDest", "d"], ["oBase", "b"]].forEach(pair => {
+[["oOrigin", "o"], ["oDest", "d"], ["oBase", "b"], ["oAp1", "a1"], ["oAp2", "a2"]].forEach(pair => {
   attachAC($(pair[0]), {
     onType(){ orc.picks[pair[1]] = null; orcSave(); },
     onPick(p){ $(pair[0]).value = p.label; orc.picks[pair[1]] = orcPickOf(p); orcSave(); orcRefresh(); }
@@ -2055,6 +2086,39 @@ function cityShort(text, pick){
   if (pick && pick.city) return pick.city + (pick.uf ? " / " + pick.uf : "");
   return placeLine(text, pick);
 }
+
+const AIRPORTS = [
+  ["VCP","Aeroporto de Viracopos (VCP), Campinas / SP",-23.0074,-47.1345],["GRU","Aeroporto de Guarulhos (GRU), Guarulhos / SP",-23.4356,-46.4731],
+  ["CGH","Aeroporto de Congonhas (CGH), São Paulo / SP",-23.6261,-46.6564],["CGB","Aeroporto Marechal Rondon (CGB), Várzea Grande / MT",-15.6529,-56.1167],
+  ["BSB","Aeroporto de Brasília (BSB), Brasília / DF",-15.8711,-47.9186],["GIG","Aeroporto do Galeão (GIG), Rio de Janeiro / RJ",-22.8099,-43.2505],
+  ["SDU","Aeroporto Santos Dumont (SDU), Rio de Janeiro / RJ",-22.9105,-43.1631],["CNF","Aeroporto de Confins (CNF), Confins / MG",-19.6244,-43.9719],
+  ["POA","Aeroporto Salgado Filho (POA), Porto Alegre / RS",-29.9944,-51.1714],["CWB","Aeroporto Afonso Pena (CWB), São José dos Pinhais / PR",-25.5285,-49.1758],
+  ["FLN","Aeroporto de Florianópolis (FLN), Florianópolis / SC",-27.6703,-48.5525],["SSA","Aeroporto de Salvador (SSA), Salvador / BA",-12.9086,-38.3225],
+  ["REC","Aeroporto dos Guararapes (REC), Recife / PE",-8.1265,-34.9236],["FOR","Aeroporto de Fortaleza (FOR), Fortaleza / CE",-3.7763,-38.5326],
+  ["BEL","Aeroporto de Belém (BEL), Belém / PA",-1.3793,-48.4763],["MAO","Aeroporto Eduardo Gomes (MAO), Manaus / AM",-3.0386,-60.0497],
+  ["GYN","Aeroporto de Goiânia (GYN), Goiânia / GO",-16.6320,-49.2207],["VIX","Aeroporto de Vitória (VIX), Vitória / ES",-20.2581,-40.2864],
+  ["NAT","Aeroporto de Natal (NAT), São Gonçalo do Amarante / RN",-5.9114,-35.2477],["LDB","Aeroporto de Londrina (LDB), Londrina / PR",-23.3336,-51.1301],
+  ["MGF","Aeroporto de Maringá (MGF), Maringá / PR",-23.4764,-52.0167],["RAO","Aeroporto de Ribeirão Preto (RAO), Ribeirão Preto / SP",-21.1364,-47.7767],
+  ["UDI","Aeroporto de Uberlândia (UDI), Uberlândia / MG",-18.8836,-48.2253],["CGR","Aeroporto de Campo Grande (CGR), Campo Grande / MS",-20.4687,-54.6725]
+];
+async function locateAirport(text, pick){
+  const t = text.trim();
+  if (pick){
+    const r = await locate(resolvePoint(t, pick));
+    return r ? {lat:r.lat, lng:r.lng, name:pick.main || t, code:(t.match(/\(([A-Z]{3})\)/) || [])[1] || ""} : null;
+  }
+  const toks = t.toUpperCase().match(/\b[A-Z]{3}\b/g) || [];
+  for (const k of toks){
+    const a = AIRPORTS.find(x => x[0] === k);
+    if (a) return {lat:a[2], lng:a[3], name:a[1], code:a[0]};
+  }
+  const r = await locate(resolvePoint(/aeroporto/i.test(t) ? t : "Aeroporto " + t, null));
+  return r ? {lat:r.lat, lng:r.lng, name:t, code:""} : null;
+}
+function parseDT(v){ const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v || ""); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : null; }
+const pad2 = n => String(n).padStart(2, "0");
+function fmtDT(d){ return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear() + " às " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+const addH = (d, h) => new Date(d.getTime() + h * 3600000);
 
 async function osrmLeg(a, b){
   try {
@@ -2182,7 +2246,7 @@ function orcCompose(){
     const d = ORC.days(main.h, p.hpd);
     const obs = ["Distância de " + ORC.fmtN(main.km, 0) + " km, cerca de " + ORC.fmtH(main.h) + " de condução", "Prazo estimado: " + d + (d === 1 ? " dia" : " dias") + " de viagem após a coleta"];
     if ($("oRoadNote").value.trim()) obs.push($("oRoadNote").value.trim());
-    rows.push({key:"road", value:ORC.brl(roadV), obs});
+    rows.push({key:"road", ord:1, label:"RODOVIÁRIO", value:ORC.brl(roadV), obs});
     lines.road = {km:main.km, h:main.h, days:d, calc:calcV, base:Math.max(p.roadMin, main.km * p.roadRate)};
   }
   if (incAir){
@@ -2191,7 +2255,10 @@ function orcCompose(){
     if (airV === 0) warn.push("A tarifa aérea está em branco, então o valor ficou em R$ 0,00.");
     const obs = [$("oAirTerm").value.trim() || "Prazo e disponibilidade de voos a confirmar com a companhia aérea"];
     if (p.weight > 0) obs.push("Peso taxável: " + ORC.fmtN(air.taxable, 1) + " kg");
-    rows.push({key:"air", value:ORC.brl(airV), obs});
+    const dep0 = parseDT($("oDep").value), arr0 = parseDT($("oArr").value);
+    if (dep0) obs.push("Saída do voo: " + fmtDT(dep0));
+    if (arr0) obs.push("Chegada do voo: " + fmtDT(arr0));
+    rows.push({key:"air", ord:2, label:"AÉREO", value:ORC.brl(airV), obs});
   }
   if (incBase && baseL){
     const pb = Object.assign({}, p, {toll:p.baseToll});
@@ -2199,9 +2266,43 @@ function orcCompose(){
     baseV = oOv("ovBase") != null ? oOv("ovBase") : calcV;
     if (baseV === 0) warn.push("A tarifa rodoviária está em branco, então a rota base ficou em R$ 0,00.");
     const bn = c.baseName, d = ORC.days(baseL.h, p.hpd);
-    rows.push({key:"base", label:("VALOR DA ROTA A PARTIR DE " + bn).toUpperCase(), value:ORC.brl(baseV),
+    rows.push({key:"base", ord:9, proto:"c", label:("VALOR DA ROTA A PARTIR DE " + bn).toUpperCase(), value:ORC.brl(baseV),
       obs:[bn + " → " + c.destShort + ": " + ORC.fmtN(baseL.km, 0) + " km, cerca de " + ORC.fmtH(baseL.h) + " de condução", "Prazo estimado: " + d + (d === 1 ? " dia" : " dias") + " de viagem"]});
   }
+  let combo = null;
+  if ($("chkCombo").checked && c.combo){
+    const k = c.combo, L1 = legInfo(k.l1, 0), L2 = legInfo(k.l2, 0);
+    const P = id => ORC.parseNum($(id).value);
+    const lead = P("oLead"), pickH = P("oPick");
+    const dep = parseDT($("oDep").value), arr = parseDT($("oArr").value);
+    const cv1 = ORC.roadCost(L1.km, Object.assign({}, p, {toll:P("oToll1")}));
+    const cv2 = ORC.roadCost(L2.km, Object.assign({}, p, {toll:P("oToll2"), fees:0}));
+    const cair = ORC.airCost(p);
+    const v1 = oOv("ovC1") != null ? oOv("ovC1") : cv1, v2 = oOv("ovC2") != null ? oOv("ovC2") : cv2;
+    const va = oOv("ovAir") != null ? oOv("ovAir") : cair.total;
+    const total = ORC.r2(v1 + va + v2);
+    if (v1 + v2 === 0) warn.push("A tarifa rodoviária está em branco, então os trechos rodoviários ficaram em R$ 0,00.");
+    if (va === 0) warn.push("A tarifa aérea está em branco, então o trecho aéreo ficou em R$ 0,00.");
+    if (dep && arr && arr <= dep) warn.push("A chegada do voo é anterior à saída. Confira as datas e os horários.");
+    const km = x => ORC.fmtN(x.km, 0) + " km, cerca de " + ORC.fmtH(x.h) + " de condução";
+    const apCode = (a, alt) => a.code || alt;
+    const o1 = [c.originShort + " → " + k.ap1.name, km(L1)];
+    if (dep) o1.push("Saída da origem até " + fmtDT(addH(dep, -(lead + L1.h))) + " (entrega no aeroporto " + ORC.fmtN(lead, 1).replace(",0", "") + " h antes do voo)");
+    const o2 = [apCode(k.ap1, k.ap1.name) + " → " + apCode(k.ap2, k.ap2.name) + ($("oFlight").value.trim() ? " · " + $("oFlight").value.trim() : "")];
+    if (dep) o2.push("Saída do voo: " + fmtDT(dep));
+    if (arr) o2.push("Chegada no aeroporto de destino: " + fmtDT(arr));
+    if ($("oAirTerm").value.trim()) o2.push($("oAirTerm").value.trim());
+    if (p.weight > 0) o2.push("Peso taxável: " + ORC.fmtN(cair.taxable, 1) + " kg");
+    const o3 = [k.ap2.name + " → " + c.destShort, km(L2)];
+    if (arr) o3.push("Chegada prevista ao destino: " + fmtDT(addH(arr, pickH + L2.h)) + " (considera " + ORC.fmtN(pickH, 1).replace(",0", "") + " h para retirada da carga)");
+    rows.push({key:"c1", ord:3, label:"TRECHO 1 · RODOVIÁRIO", value:ORC.brl(v1), obs:o1});
+    rows.push({key:"c2", ord:4, label:"TRECHO 2 · AÉREO", value:ORC.brl(va), obs:o2});
+    rows.push({key:"c3", ord:5, label:"TRECHO 3 · RODOVIÁRIO", value:ORC.brl(v2), obs:o3});
+    rows.push({key:"ct", ord:6, proto:"c", label:"TOTAL DO ENVIO (RODOVIÁRIO + AÉREO)", value:ORC.brl(total), obs:["Soma dos trechos 1, 2 e 3"].concat(arr ? ["Chegada prevista ao destino: " + fmtDT(addH(arr, pickH + L2.h))] : [])});
+    combo = {k, L1, L2, v1, va, v2, total, cv1, cv2, cair, dep, arr};
+  }
+  rows.sort((a, b) => a.ord - b.ord);
+  rows.forEach((r, i) => { if (!r.proto) r.proto = i % 2 ? "b" : "a"; });
   if (!rows.length) warn.push("Marque ao menos um modal.");
   if (c.main.approx) warn.push("O serviço de rotas não respondeu. A distância é uma estimativa em linha reta com acréscimo de 30%. Informe a distância manual para corrigir.");
   if (c.base && c.base.approx && incBase) warn.push("A distância da rota base também é uma estimativa em linha reta.");
@@ -2219,6 +2320,10 @@ function orcCompose(){
   if (incAir && air && p.weight > 0){
     via.push("Modal aéreo: peso taxável de " + ORC.fmtN(air.taxable, 1) + " kg" + (air.cubed > p.weight ? " (o peso cubado é maior que o peso real)" : "") + ". Prazo e disponibilidade de voos sujeitos à confirmação com a companhia aérea.");
   }
+  if (combo){
+    const k = combo.k;
+    via.push("Roteiro combinado: coleta em " + c.originShort + ", transporte rodoviário até " + k.ap1.name + " (" + ORC.fmtN(combo.L1.km, 0) + " km)" + (combo.dep ? ", voo com saída em " + fmtDT(combo.dep) : ", voo") + " até " + k.ap2.name + (combo.arr ? ", com chegada em " + fmtDT(combo.arr) : "") + " e transporte rodoviário até " + c.destShort + " (" + ORC.fmtN(combo.L2.km, 0) + " km). O total do envio, somando os três trechos, é de " + ORC.brl(combo.total) + ".");
+  }
   if (roadV > 0 && airV > 0){
     const lo = roadV <= airV ? "rodoviário" : "aéreo", hi = roadV <= airV ? "aéreo" : "rodoviário";
     const diff = Math.abs(airV - roadV), base = Math.max(roadV, airV);
@@ -2235,7 +2340,7 @@ function orcCompose(){
     rows, via:viaText.split("\n").map(s => s.trim()).filter(Boolean), validity:Number($("oValid").value) || 15,
     map:orc.userMap || orc.mapImg
   };
-  return {q, warn, autoVia:via.join("\n"), lines, p, main, baseL, air};
+  return {q, warn, autoVia:via.join("\n"), lines, p, main, baseL, air, combo};
 }
 
 function orcRefresh(){
@@ -2255,8 +2360,7 @@ function renderDocPlaceholder(){
 function renderDoc(q){
   const e = esc, tpl = orcTpl();
   const rowsHtml = q.rows.map(r => {
-    const label = r.key === "road" ? "RODOVIÁRIO" : (r.key === "air" ? "AÉREO" : r.label);
-    return '<tr><td class="m">' + e(label) + '</td><td class="v">' + e(r.value) + '</td><td class="o">' + r.obs.map(e).join("<br>") + "</td></tr>";
+    return '<tr><td class="m">' + e(r.label) + '</td><td class="v">' + e(r.value) + '</td><td class="o">' + r.obs.map(e).join("<br>") + "</td></tr>";
   }).join("");
   const mapHtml = q.map ? '<img alt="Mapa da rota" src="' + (q.map.url || "") + '">' : "Mapa da rota não disponível.";
   const lines = s => e(s).replace(/\n/g, "<br>");
@@ -2286,6 +2390,13 @@ function renderSummary(r){
   if (r.baseL && r.q.rows.some(x => x.key === "base")){
     rows.push(["Rota base", ORC.fmtN(r.baseL.km, 0) + " km × " + ORC.brl(p.roadRate) + "/km, pedágios " + ORC.brl(p.baseToll), ORC.brl(ORC.roadCost(r.baseL.km, Object.assign({}, p, {toll:p.baseToll})))]);
   }
+  if (r.combo){
+    const C = r.combo;
+    rows.push(["Trecho 1", ORC.fmtN(C.L1.km, 0) + " km × " + ORC.brl(p.roadRate) + "/km (mínimo " + ORC.brl(p.roadMin) + "), pedágios " + ORC.brl(ORC.parseNum($("oToll1").value)) + ", taxas " + ORC.brl(p.fees) + ", ad valorem " + ORC.fmtN(p.adv, 2) + "%", ORC.brl(C.v1)]);
+    rows.push(["Trecho 2", ORC.fmtN(C.cair.taxable, 1) + " kg taxáveis × " + ORC.brl(p.airRate) + "/kg (mínimo " + ORC.brl(p.airMin) + "), taxas " + ORC.brl(p.airFees), ORC.brl(C.va)]);
+    rows.push(["Trecho 3", ORC.fmtN(C.L2.km, 0) + " km × " + ORC.brl(p.roadRate) + "/km (mínimo " + ORC.brl(p.roadMin) + "), pedágios " + ORC.brl(ORC.parseNum($("oToll2").value)), ORC.brl(C.v2)]);
+    rows.push(["Total", "Trecho 1 + trecho 2 + trecho 3", ORC.brl(C.total)]);
+  }
   box.innerHTML = '<b>Como os valores foram calculados</b><div class="tw"><table><tbody>' +
     rows.map(x => "<tr><td><b>" + esc(x[0]) + "</b></td><td>" + esc(x[1]) + '</td><td class="r">' + esc(x[2]) + "</td></tr>").join("") + "</tbody></table></div>" +
     r.warn.map(w => '<div class="warn">' + esc(w) + "</div>").join("");
@@ -2313,18 +2424,34 @@ async function orcGo(){
         if (!bp) orcStatus("Cidade base não encontrada. A rota base ficará de fora.", true);
       }
     }
+    let k1 = null, k2 = null;
+    if ($("chkCombo").checked){
+      const t1 = $("oAp1").value.trim(), t2 = $("oAp2").value.trim();
+      if (!t1 || !t2){ orcStatus("Informe os aeroportos de embarque e desembarque da rota combinada.", true); return; }
+      orcStatus("Localizando os aeroportos…");
+      k1 = await locateAirport(t1, orc.picks.a1);
+      if (!k1){ orcStatus("Aeroporto de embarque não encontrado. Use o código (VCP, GRU…) ou escolha uma sugestão.", true); return; }
+      k2 = await locateAirport(t2, orc.picks.a2);
+      if (!k2){ orcStatus("Aeroporto de desembarque não encontrado. Use o código (CGB, BSB…) ou escolha uma sugestão.", true); return; }
+    }
     orcStatus("Calculando as rotas…");
     const main = await osrmLeg(o, d);
+    const combo = k1 ? {ap1:k1, ap2:k2, l1:await osrmLeg(o, k1), l2:await osrmLeg(k2, d)} : null;
     const base = bp ? await osrmLeg(bp, d) : null;
     const dPick = orc.picks.d, oPick = orc.picks.o;
     orc.calc = {
-      main, base, baseName,
+      main, base, baseName, combo,
       originLine:placeLine(oT, oPick), destLine:placeLine(dT, dPick),
       originShort:cityShort(oT, oPick), destShort:cityShort(dT, dPick)
     };
     orcStatus("Gerando o mapa…");
-    const routes = [{coords:main.coords, color:"#0c4da2"}];
+    const routes = [];
     const marks = [{lat:o.lat, lng:o.lng, tag:"A", color:"#d97b00", name:orc.calc.originShort.split(" / ")[0]}, {lat:d.lat, lng:d.lng, tag:"B", color:"#0c4da2", name:orc.calc.destShort.split(" / ")[0]}];
+    if (combo){
+      routes.push({coords:combo.l1.coords, color:"#0c4da2"}, {coords:combo.l2.coords, color:"#0c4da2"}, {coords:[[k1.lng, k1.lat], [k2.lng, k2.lat]], color:"#7b3fb0", dash:true});
+      marks.push({lat:k1.lat, lng:k1.lng, tag:"1", color:"#7b3fb0", name:k1.code || k1.name}, {lat:k2.lat, lng:k2.lng, tag:"2", color:"#7b3fb0", name:k2.code || k2.name});
+    }
+    if (!combo || $("chkRoad").checked) routes.push({coords:main.coords, color:"#0c4da2"});
     if (base && $("chkBase").checked){
       routes.unshift({coords:base.coords, color:"#7a8aa0", dash:true});
       marks.push({lat:bp.lat, lng:bp.lng, tag:"C", color:"#5b6b79", name:baseName});
@@ -2347,7 +2474,10 @@ OID.forEach(id => $(id).addEventListener("input", () => {
   if (id === "oVia"){ orc.viaEdited = $("oVia").value.trim() !== ""; orcSave(); orcRefresh(); return; }
   orcSave(); orcRefresh();
 }));
-OCHK.forEach(id => $(id).addEventListener("change", () => { orcSave(); orcRefresh(); }));
+OCHK.forEach(id => $(id).addEventListener("change", () => {
+  if (id === "chkCombo" && $("chkCombo").checked){ $("chkRoad").checked = false; $("chkAir").checked = false; $("comboBox").open = true; }
+  orcSave(); orcRefresh();
+}));
 $("oDate").addEventListener("input", orcRefresh);
 $("oViaGen").addEventListener("click", () => { orc.viaEdited = false; orcSave(); orcRefresh(); });
 
